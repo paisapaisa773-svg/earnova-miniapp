@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <title>EARNOVA Admin Panel</title>
+  <title>MONEY FLOW Admin Panel</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--panel2:#18263d;--line:#293a55;--txt:#edf3ff;--muted:#9aabc4;--blue:#4e8cff;--green:#25c58a;--red:#f16b75;--yellow:#f2bd55}
@@ -41,7 +41,7 @@
     .withdrawal-foot{border-top:1px solid var(--line);padding-top:11px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
     .timezone-note{font-size:11px;color:var(--muted);margin:0 0 10px}
     @media(max-width:420px){.withdrawal-summary{gap:6px}.withdrawal-stat{padding:10px}.withdrawal-stat strong{font-size:19px}.withdrawal-details{grid-template-columns:1fr 1fr}.withdrawal-tools{grid-template-columns:1fr}}
-    /* EARNOVA User Management redesign */
+    /* MONEY FLOW User Management redesign */
     .user-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin:12px 0 16px}
     .user-results{display:grid;gap:9px}.user-result{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(145deg,#19102f,#111827);border:1px solid #493078;border-radius:15px;padding:14px}
     .user-result strong{display:block;font-size:15px}.user-result small{display:block;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
@@ -130,7 +130,7 @@
   </style>
 </head>
 <body>
-<header><div class="row"><div><h1>⚡ EARNOVA <span style="color:#a78bfa">Admin</span></h1><p>Premium control center · Telegram Admin only</p></div><span class="live-chip">● System Online</span></div></header>
+<header><div class="row"><div><h1>⚡ MONEY FLOW <span style="color:#a78bfa">Admin</span></h1><p>Premium control center · Telegram Admin only</p></div><span class="live-chip">● System Online</span></div></header>
 <main>
   <div class="notice" id="statusBox">Telegram Mini App authentication verify हो रही है…</div>
   <script>
@@ -173,11 +173,11 @@
         <button class="tab" data-tab="support" onclick="loadSection('support')">◌ &nbsp; Support</button>
         <button class="tab" data-tab="settings" onclick="loadSection('settings')">⚙ &nbsp; Settings</button>
         <button class="tab" onclick="if(confirm('Telegram Admin Bot खोलें?'))window.open('https://t.me/EarnovaAdminBot','_blank')">⇥ &nbsp; Logout</button>
-        <div class="feature-soon small" style="margin-top:10px">👑 <b>EARNOVA Premium Admin</b><br><span class="muted">Manage. Grow. Earn.</span></div>
+        <div class="feature-soon small" style="margin-top:10px">👑 <b>MONEY FLOW Premium Admin</b><br><span class="muted">Manage. Grow. Earn.</span></div>
       </nav>
       <div id="content"></div>
     </div>
-    <footer class="admin-footer"><span>© 2026 EARNOVA · Admin Control Center</span><span>● Server Online <a href="#" onclick="alert('Privacy policy page is not connected yet');return false">Privacy</a><a href="#" onclick="alert('Terms page is not connected yet');return false">Terms</a><a href="#" onclick="loadSection('support');return false">Support</a></span></footer>
+    <footer class="admin-footer"><span>© 2026 MONEY FLOW · Admin Control Center</span><span>● Server Online <a href="#" onclick="alert('Privacy policy page is not connected yet');return false">Privacy</a><a href="#" onclick="alert('Terms page is not connected yet');return false">Terms</a><a href="#" onclick="loadSection('support');return false">Support</a></span></footer>
   </section>
 </main>
 <div id="toast"></div>
@@ -254,7 +254,7 @@
       const tone=r.status==='credited'||r.reward_event_type==='valued'?'completed':r.status==='pending'?'pending':'';
       return '<article class="item"><div class="row"><b>'+esc(title)+'</b><span class="pill '+tone+'">'+esc(r.status||r.reward_event_type||'recorded')+'</span></div><p>'+esc(detail)+'</p><p class="muted small">'+esc(formatIndiaDateTime(r.created_at))+(r.reward?' · Reward: '+money(r.reward):'')+'</p></article>';
     }).join('');
-    const who=d.user?'<div class="notice">User: <b>'+esc([d.user.first_name,d.user.last_name].filter(Boolean).join(' ')||d.user.username||'EARNOVA User')+'</b> · Telegram ID: '+esc(d.user.telegram_id)+'</div>':(telegramId?'<div class="notice">Is ID ka user profile nahi mila; agar ad records hain to neeche dikh sakte hain.</div>':'<div class="notice">All users ka combined ad activity overview.</div>');
+    const who=d.user?'<div class="notice">User: <b>'+esc([d.user.first_name,d.user.last_name].filter(Boolean).join(' ')||d.user.username||'MONEY FLOW User')+'</b> · Telegram ID: '+esc(d.user.telegram_id)+'</div>':(telegramId?'<div class="notice">Is ID ka user profile nahi mila; agar ad records hain to neeche dikh sakte hain.</div>':'<div class="notice">All users ka combined ad activity overview.</div>');
     $('content').innerHTML=
       '<div class="dash-heading"><div><h2>▶ Ads Monitor</h2><p>Ad sessions, Monetag postback events aur wallet credits ka audit</p></div><span class="live-chip">● Live records</span></div>'+
       '<form class="user-search" onsubmit="searchAds(event)"><input id="adsUserId" inputmode="numeric" placeholder="Telegram User ID daalein (blank = all users)" value="'+esc(telegramId)+'"><button class="primary" type="submit">Search User</button></form>'+
@@ -305,7 +305,7 @@
     const top=Object.entries(refs).sort((a,b)=>b[1]-a[1]).slice(0,5);
     const metrics=[['Users',Number(d.total_users||0)],['Withdrawals',Number(d.total_withdrawals||0)],['Completed tasks',Number(d.completed_tasks||0)],['Referrals',Number(d.total_referrals||0)]];
     const max=Math.max(1,...metrics.map(x=>x[1]));
-    $('content').innerHTML=`<div class="dash-heading"><div><h2>▥ Dashboard</h2><p>Here’s what’s happening with EARNOVA today!</p></div><span class="live-chip">● Live database snapshot</span></div>
+    $('content').innerHTML=`<div class="dash-heading"><div><h2>▥ Dashboard</h2><p>Here’s what’s happening with MONEY FLOW today!</p></div><span class="live-chip">● Live database snapshot</span></div>
       <div class="grid">
         ${card('Registered Users',d.total_users)}${card('Total Balance',money(d.total_balance))}
         ${card('Pending Withdrawals',d.pending_withdrawals)}${card('Completed Tasks',d.completed_tasks)}
@@ -371,7 +371,7 @@
     try{
       const q=$('userQuery')?.value||'';
       const d=await api('/api/admin/users','POST',{q});
-      $('userResults').innerHTML=(d.users||[]).length?(d.users||[]).map(u=>`<article class="user-result"><div><strong>${esc([u.first_name,u.last_name].filter(Boolean).join(' ')||u.username||'EARNOVA User')}</strong><small>@${esc(u.username||'—')} · ID: ${esc(u.telegram_id)} · Balance: ${money(u.balance)}</small><small>Joined: ${esc(formatIndiaDateTime(u.created_at))}</small></div><button class="primary" onclick="viewUser(${Number(u.telegram_id)})">View Details</button></article>`).join(''):'<div class="empty">कोई User नहीं मिला</div>';
+      $('userResults').innerHTML=(d.users||[]).length?(d.users||[]).map(u=>`<article class="user-result"><div><strong>${esc([u.first_name,u.last_name].filter(Boolean).join(' ')||u.username||'MONEY FLOW User')}</strong><small>@${esc(u.username||'—')} · ID: ${esc(u.telegram_id)} · Balance: ${money(u.balance)}</small><small>Joined: ${esc(formatIndiaDateTime(u.created_at))}</small></div><button class="primary" onclick="viewUser(${Number(u.telegram_id)})">View Details</button></article>`).join(''):'<div class="empty">कोई User नहीं मिला</div>';
       $('userDetail').innerHTML='';
     }catch(e){$('userResults').innerHTML=`<p class="danger-text">${esc(e.message)}</p>`}
   };
@@ -380,7 +380,7 @@
     try{
       const d=await api('/api/admin/user-detail','POST',{telegram_id:id});
       const u=d.user||{}, s=d.summary||{}, events=d.activity||[];
-      const fullName=[u.first_name,u.last_name].filter(Boolean).join(' ')||u.username||'EARNOVA User';
+      const fullName=[u.first_name,u.last_name].filter(Boolean).join(' ')||u.username||'MONEY FLOW User';
       const history=(items,render,empty)=>items?.length?items.map(render).join(''):`<div class="empty">${empty}</div>`;
       target.innerHTML=`
         <div class="user-section-head"><h3>User Profile &amp; Audit</h3><button onclick="viewUser(${Number(id)})">↻ Refresh</button></div>
@@ -446,7 +446,7 @@
     const d=await api('/api/admin/referrals','POST',{status:'all'});
     const summary=d.summary||[];
     const stats=summary.length?summary.map(u=>`<article class="item">
-      <div class="row"><h3>${esc(u.first_name||u.username||'EARNOVA User')}</h3><span class="pill">${Number(u.total||0)} referrals</span></div>
+      <div class="row"><h3>${esc(u.first_name||u.username||'MONEY FLOW User')}</h3><span class="pill">${Number(u.total||0)} referrals</span></div>
       <p>@${esc(u.username||'—')} · Telegram ID: ${esc(u.referrer_id)}</p>
       <p>Approved: <b>${Number(u.approved||0)}</b> · Pending: <b>${Number(u.pending||0)}</b> · Rejected: <b>${Number(u.rejected||0)}</b></p>
     </article>`).join(''):'<div class="empty">अभी कोई referral record नहीं है। Referral link से नया user bot में /start करेगा, तभी उसका referral यहाँ दर्ज होगा।</div>';
