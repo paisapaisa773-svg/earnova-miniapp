@@ -267,7 +267,7 @@ def health():
         with get_db() as db:
             create_tables(db)
             db.execute('SELECT 1')
-        return jsonify(status='EARNOVA Backend Running', database='Connected'), 200
+        return jsonify(status='MONEY FLOW Backend Running', database='Connected'), 200
     except Exception:
         app.logger.exception('Health check failed')
         return jsonify(status='error', database='Not connected'), 500
@@ -713,17 +713,17 @@ def telegram_webhook():
                 joined_name=(tguser.get('first_name') or tguser.get('username') or 'New member').strip()
                 joined_username=(' @'+tguser['username']) if tguser.get('username') else ''
                 send_telegram_message(newly_referred_by,
-                    f"🎉 New referral joined EARNOVA!\\n\\n👤 {joined_name}{joined_username} joined using your referral link.\\n⏳ Referral bonus: ₹5 after all 3 steps are completed.")
+                    f"🎉 New referral joined MONEY FLOW!\\n\\n👤 {joined_name}{joined_username} joined using your referral link.\\n⏳ Referral bonus: ₹5 after all 3 steps are completed.")
             first_name=(tguser.get('first_name') or 'there').strip()
             welcome=(
-                f"⚡ EARNOVA REWARD\n"
+                f"⚡ MONEY FLOW REWARD\n"
                 f"Welcome, {first_name}! 🎉\n\n"
                 "Your rewards journey starts here.\n"
                 "🎯 Explore available tasks\n"
                 "💰 Track your points and wallet\n"
                 "👥 Invite friends with your referral link\n"
                 "📋 Check your task and withdrawal status\n\n"
-                "Tap the button below to open EARNOVA.\n"
+                "Tap the button below to open MONEY FLOW.\n"
                 "Good luck and enjoy! 🚀"
             )
             if already_referred_by_other:
@@ -733,7 +733,7 @@ def telegram_webhook():
                     "🔒 Your original referral is protected. This new link cannot change it."
                 )
             send_telegram_message(chat.get('id'), welcome,
-                {'inline_keyboard':[[{'text':'🚀 Open EARNOVA','web_app':{'url':'https://paisapaisa773-svg.github.io/earnova-miniapp/'}}],
+                {'inline_keyboard':[[{'text':'🚀 Open MONEY FLOW','web_app':{'url':'https://paisapaisa773-svg.github.io/earnova-miniapp/'}}],
                                     [{'text':'📢 Official Channel','url':CHANNEL_URL},{'text':'💬 Support Group','url':GROUP_URL}]]})
         except Exception: app.logger.exception('Telegram start handler failed')
     return jsonify(ok=True),200
@@ -1354,12 +1354,12 @@ def admin_telegram_webhook():
 
     if text_in.startswith('/start'):
         keyboard = {'inline_keyboard': [[{
-            'text': '⚙️ Open EARNOVA Admin Panel',
+            'text': '⚙️ Open MONEY FLOW Admin Panel',
             'web_app': {'url': ADMIN_MINI_APP_URL}
         }]]}
         send_admin_telegram_message(
             chat['id'],
-            '✅ EARNOVA Admin Bot चालू है। नीचे बटन दबाकर Admin Panel खोलें।',
+            '✅ MONEY FLOW Admin Bot चालू है। नीचे बटन दबाकर Admin Panel खोलें।',
             keyboard
         )
     elif text_in.startswith('/help'):
