@@ -33,8 +33,12 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 .page-placeholder{margin-top:20px;padding:24px 18px;border:1px solid var(--line);border-radius:16px;background:#fff;text-align:center}
 .page-placeholder .big-icon{font-size:32px;margin-bottom:10px}.page-placeholder p{color:var(--muted);font-size:13px;line-height:1.5}
 .bottom-nav{position:fixed;z-index:10;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 -4px 18px #0f172a0a}
-.nav-btn{border:0;background:transparent;color:#64748b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 1px;font:600 10px Inter,system-ui,Arial,sans-serif}
-.nav-btn .ico{font-size:19px;line-height:1.2}.nav-btn.active{color:var(--blue)}
+.nav-btn{border:0;background:transparent;color:#64748b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px 2px;border-radius:14px;font:700 10px Inter,system-ui,Arial,sans-serif;min-width:0;transition:background .18s ease,color .18s ease}
+.nav-btn .ico{width:34px;height:32px;display:grid;place-items:center;border-radius:11px;background:#f1f5f9;font-size:19px;line-height:1}
+.nav-btn.active{color:var(--blue);background:#eff6ff}
+.nav-btn.active .ico{background:var(--blue);color:#fff;box-shadow:0 3px 8px #2563eb35}
+.nav-btn span:last-child{white-space:nowrap;font-size:9px}
+.nav-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(min-width:500px){main{padding-top:24px}.wallet{padding:24px}.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,560px);border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:14px 14px 0 0}}
 </style>
 </head>
