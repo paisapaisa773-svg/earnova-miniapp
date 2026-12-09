@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100b20">
+<title>EARNING Money</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#100b20;--panel:#1c1530;--muted:#b8adca;--purple:#8b5cf6;--lav:#d7c2ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#432078 0,transparent 48%),var(--bg);color:#fff;font-family:Inter,system-ui,Arial,sans-serif;min-height:100vh;padding:0 0 calc(28px + env(safe-area-inset-bottom))}
+main{width:min(100%,560px);margin:auto;padding:18px 16px 30px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.5px;font-size:18px}
+.logo{height:40px;width:40px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#e9d5ff,#8b5cf6 70%,#6d28d9);color:#210e3e;font-size:21px;box-shadow:0 7px 22px #8b5cf644}
+.profile{border:1px solid #574275;background:#241a39;border-radius:30px;padding:9px 12px;color:#e8dcfa;font-size:12px;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.welcome{margin:12px 0 16px}.eyebrow{font-size:11px;color:#c7b5e4;letter-spacing:1.6px;text-transform:uppercase;font-weight:700}
+h1{font-size:25px;line-height:1.2;margin:7px 0 0;letter-spacing:-.6px}
+.wallet{position:relative;overflow:hidden;border:1px solid #a98ae966;border-radius:23px;padding:21px;background:linear-gradient(125deg,#6126a5,#7c3aed 52%,#32135a);box-shadow:0 16px 38px #4c1d9560}
+.wallet:after{content:"";position:absolute;width:180px;height:180px;right:-75px;top:-88px;border:1px solid #ffffff30;border-radius:50%;box-shadow:0 0 0 22px #ffffff0b,0 0 0 45px #ffffff08}
+.wallet-label{font-size:12px;color:#eadfff;font-weight:700;letter-spacing:1px}.balance{font-size:37px;font-weight:850;letter-spacing:-1px;margin:9px 0 3px}.wallet-note{font-size:12px;color:#e5d6fa}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:13px}
+.stat{border:1px solid #ffffff22;background:#ffffff12;border-radius:15px;padding:13px}.stat strong{display:block;font-size:19px}.stat span{font-size:11px;color:#e4d7f4}
+.start{margin-top:20px;border:1px solid #b99be866;border-radius:22px;padding:20px;background:linear-gradient(145deg,#25183e,#1b1430)}
+.start-top{display:flex;align-items:center;gap:12px}.start-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:#8b5cf633;font-size:25px}
+h2{font-size:20px;margin:0 0 5px}.sub{font-size:12px;color:var(--muted);line-height:1.5;margin:0}
+.cta{display:block;width:100%;margin-top:17px;padding:15px 16px;border:0;border-radius:14px;background:linear-gradient(110deg,#d7c2ff,#9b70f5);color:#211039;font-size:13px;font-weight:850;letter-spacing:.5px}
+.section-title{font-size:15px;margin:23px 0 11px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.quick-card{min-height:95px;border:1px solid #8e70b833;border-radius:17px;background:linear-gradient(145deg,#251b3a,#1a142b);padding:15px}
+.quick-card .emoji{font-size:22px}.quick-card strong{display:block;font-size:13px;margin-top:8px}.quick-card small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+footer{text-align:center;color:#766b8b;font-size:10px;margin-top:24px}
+@media(min-width:500px){main{padding-top:24px}.wallet{padding:24px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand"><div class="logo">₹</div><span>EARNING Money</span></div>
+ <div class="profile" id="profile">👤 User</div>
+</header>
+<section class="welcome"><div class="eyebrow">WELCOME BACK</div><h1>Your earning journey<br>starts here.</h1></section>
+<section class="wallet">
+ <div class="wallet-label">WALLET BALANCE</div><div class="balance">₹0.00</div><div class="wallet-note">Available balance</div>
+ <div class="stats">
+  <div class="stat"><strong>0</strong><span>Tasks completed</span></div>
+  <div class="stat"><strong>₹0.00</strong><span>Total earned</span></div>
+ </div>
+</section>
+<section class="start">
+ <div class="start-top"><div class="start-icon">🚀</div><div><h2>Start Earning</h2><p class="sub">Explore available tasks and collect rewards.</p></div></div>
+ <button class="cta" type="button" onclick="Telegram?.WebApp?.showAlert ? Telegram.WebApp.showAlert('Tasks page will be added next.') : alert('Tasks page will be added next.')">VIEW AVAILABLE TASKS&nbsp; →</button>
+</section>
+<h3 class="section-title">Quick Access</h3>
+<section class="quick">
+ <div class="quick-card"><div class="emoji">🎁</div><strong>Daily Reward</strong><small>Daily rewards section</small></div>
+ <div class="quick-card"><div class="emoji">👥</div><strong>Invite Friends</strong><small>Referral section</small></div>
+</section>
+<footer>EARNING Money · Home</footer>
+</main>
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u){document.getElementById('profile').textContent='👤 '+(u.first_name||'User');}}
+</script>
+</body></html>
