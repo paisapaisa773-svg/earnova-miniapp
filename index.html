@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#100b20">
+<meta name="theme-color" content="#ffffff">
 <title>EARNING Money</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:light;--bg:#f7f9fc;--panel:#ffffff;--muted:#64748b;--blue:#2563eb;--line:#e2e8f0}
+:root{color-scheme:light;--bg:#f7f9fc;--panel:#fff;--muted:#64748b;--blue:#2563eb;--line:#e2e8f0}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#172033;font-family:Inter,system-ui,Arial,sans-serif;min-height:100vh;padding:0 0 calc(28px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:#172033;font-family:Inter,system-ui,Arial,sans-serif;min-height:100vh;padding:0 0 calc(88px + env(safe-area-inset-bottom))}
 main{width:min(100%,560px);margin:auto;padding:18px 16px 30px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 18px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px;font-size:18px}
@@ -30,7 +30,12 @@ h2{font-size:19px;margin:0 0 5px;color:#172033}.sub{font-size:12px;color:var(--m
 .quick-card{min-height:95px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:15px}
 .quick-card .emoji{font-size:22px}.quick-card strong{display:block;font-size:13px;margin-top:8px;color:#172033}.quick-card small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
 footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
-@media(min-width:500px){main{padding-top:24px}.wallet{padding:24px}}
+.page-placeholder{margin-top:20px;padding:24px 18px;border:1px solid var(--line);border-radius:16px;background:#fff;text-align:center}
+.page-placeholder .big-icon{font-size:32px;margin-bottom:10px}.page-placeholder p{color:var(--muted);font-size:13px;line-height:1.5}
+.bottom-nav{position:fixed;z-index:10;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 -4px 18px #0f172a0a}
+.nav-btn{border:0;background:transparent;color:#64748b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 1px;font:600 10px Inter,system-ui,Arial,sans-serif}
+.nav-btn .ico{font-size:19px;line-height:1.2}.nav-btn.active{color:var(--blue)}
+@media(min-width:500px){main{padding-top:24px}.wallet{padding:24px}.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,560px);border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:14px 14px 0 0}}
 </style>
 </head>
 <body>
@@ -39,27 +44,48 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
  <div class="brand"><div class="logo">₹</div><span>EARNING Money</span></div>
  <div class="profile" id="profile">👤 User</div>
 </header>
-<section class="welcome"><div class="eyebrow">WELCOME BACK</div><h1>Your earning journey<br>starts here.</h1></section>
-<section class="wallet">
- <div class="wallet-label">WALLET BALANCE</div><div class="balance">₹0.00</div><div class="wallet-note">Available balance</div>
- <div class="stats">
-  <div class="stat"><strong>0</strong><span>Tasks completed</span></div>
-  <div class="stat"><strong>₹0.00</strong><span>Total earned</span></div>
- </div>
+<section id="homePage">
+ <section class="welcome"><div class="eyebrow">WELCOME BACK</div><h1>Your earning journey<br>starts here.</h1></section>
+ <section class="wallet">
+  <div class="wallet-label">WALLET BALANCE</div><div class="balance">₹0.00</div><div class="wallet-note">Available balance</div>
+  <div class="stats">
+   <div class="stat"><strong>0</strong><span>Tasks completed</span></div>
+   <div class="stat"><strong>₹0.00</strong><span>Total earned</span></div>
+  </div>
+ </section>
+ <section class="start">
+  <div class="start-top"><div class="start-icon">🚀</div><div><h2>Start Earning</h2><p class="sub">Explore available tasks and collect rewards.</p></div></div>
+  <button class="cta" type="button" onclick="showPage('tasks')">VIEW AVAILABLE TASKS&nbsp; →</button>
+ </section>
+ <h3 class="section-title">Quick Access</h3>
+ <section class="quick">
+  <div class="quick-card"><div class="emoji">🎁</div><strong>Daily Reward</strong><small>Daily rewards section</small></div>
+  <div class="quick-card"><div class="emoji">👥</div><strong>Invite Friends</strong><small>Referral section</small></div>
+ </section>
+ <footer>EARNING Money · Home</footer>
 </section>
-<section class="start">
- <div class="start-top"><div class="start-icon">🚀</div><div><h2>Start Earning</h2><p class="sub">Explore available tasks and collect rewards.</p></div></div>
- <button class="cta" type="button" onclick="Telegram?.WebApp?.showAlert ? Telegram.WebApp.showAlert('Tasks page will be added next.') : alert('Tasks page will be added next.')">VIEW AVAILABLE TASKS&nbsp; →</button>
+<section id="otherPage" hidden>
+ <div class="page-placeholder"><div class="big-icon" id="pageIcon">📋</div><h2 id="pageTitle">Tasks</h2><p id="pageMessage">This section will be built next.</p></div>
 </section>
-<h3 class="section-title">Quick Access</h3>
-<section class="quick">
- <div class="quick-card"><div class="emoji">🎁</div><strong>Daily Reward</strong><small>Daily rewards section</small></div>
- <div class="quick-card"><div class="emoji">👥</div><strong>Invite Friends</strong><small>Referral section</small></div>
-</section>
-<footer>EARNING Money · Home</footer>
 </main>
+<nav class="bottom-nav" aria-label="Main navigation">
+ <button class="nav-btn active" data-page="home" onclick="showPage('home')"><span class="ico">⌂</span><span>Home</span></button>
+ <button class="nav-btn" data-page="tasks" onclick="showPage('tasks')"><span class="ico">☷</span><span>Tasks</span></button>
+ <button class="nav-btn" data-page="leaderboard" onclick="showPage('leaderboard')"><span class="ico">🏆</span><span>Leaderboard</span></button>
+ <button class="nav-btn" data-page="wallet" onclick="showPage('wallet')"><span class="ico">▣</span><span>Wallet</span></button>
+ <button class="nav-btn" data-page="profile" onclick="showPage('profile')"><span class="ico">♙</span><span>Profile</span></button>
+</nav>
 <script>
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u){document.getElementById('profile').textContent='👤 '+(u.first_name||'User');}}
+const pageInfo={tasks:['📋','Tasks','Tasks page will be built next.'],leaderboard:['🏆','Leaderboard','Leaderboard page will be built after the Tasks page.'],wallet:['👛','Wallet','Wallet page will be built next.'],profile:['👤','Profile','Profile page will be built next.']};
+function showPage(page){
+ const home=page==='home';
+ document.getElementById('homePage').hidden=!home;
+ document.getElementById('otherPage').hidden=home;
+ if(!home){const info=pageInfo[page]||pageInfo.tasks;document.getElementById('pageIcon').textContent=info[0];document.getElementById('pageTitle').textContent=info[1];document.getElementById('pageMessage').textContent=info[2];}
+ document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ window.scrollTo({top:0,behavior:'smooth'});
+}
 </script>
 </body></html>
