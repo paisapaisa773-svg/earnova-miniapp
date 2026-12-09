@@ -40,6 +40,38 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 .nav-btn span:last-child{white-space:nowrap;font-size:9px}
 .nav-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(min-width:500px){main{padding-top:24px}.wallet{padding:24px}.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(calc(100% - 20px),540px)}}
+
+/* Tasks and weekly referral leaderboard */
+.page-heading{margin:8px 0 16px}.page-heading h1{font-size:25px;margin:0 0 5px}.page-heading p{margin:0;color:var(--muted);font-size:12px}
+.ad-task{background:#fff;border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0;box-shadow:0 5px 18px #0f172a08}
+.ad-task-top{display:flex;align-items:center;gap:12px}.ad-task-icon{width:48px;height:48px;border-radius:14px;background:#eff6ff;display:grid;place-items:center;color:var(--blue);font-size:24px}
+.ad-task-copy{flex:1;min-width:0}.ad-task-copy strong{font-size:15px}.ad-task-copy p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.45}
+.ad-tag{font-size:10px;font-weight:700;color:#1d4ed8;background:#eff6ff;border-radius:20px;padding:6px 8px}
+.ad-watch{width:100%;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;font-size:13px;padding:14px;margin-top:15px}
+.ad-note{font-size:11px;color:var(--muted);margin:10px 2px 0;line-height:1.5}
+.leaderboard-head{background:linear-gradient(135deg,#1d4ed8,#2563eb);border-radius:20px;padding:17px;color:#fff}
+.leaderboard-head h1{font-size:22px;margin:0 0 5px}.leaderboard-head p{margin:0;color:#dbeafe;font-size:11px}
+.leaderboard-time{display:inline-flex;margin-top:12px;background:#ffffff20;border:1px solid #ffffff35;border-radius:20px;padding:7px 10px;font-size:10px;font-weight:700}
+.podium{display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:8px;margin:16px 0}
+.podium-card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:12px 7px;text-align:center;min-width:0;box-shadow:0 5px 18px #0f172a08}
+.podium-card.first{background:#fffbeb;border:2px solid #eab308;padding:16px 7px}
+.podium-medal{font-size:28px}.podium-rank{font-size:10px;font-weight:800;color:#64748b;margin:4px 0}
+.podium-name{font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.podium-refs{font-size:10px;color:var(--muted);margin:5px 0}
+.podium-reward{font-size:16px;font-weight:900;color:#15803d;margin-top:6px}
+.podium-card.first .podium-reward{font-size:19px}
+.winner-list{background:#fff;border:1px solid var(--line);border-radius:18px;padding:15px;margin-top:13px}
+.winner-list-title{font-size:14px;font-weight:800;margin-bottom:12px}
+.winner-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #eef2f7}
+.winner-row:last-child{border-bottom:0;padding-bottom:0}
+.winner-left{display:flex;align-items:center;gap:10px;min-width:0}
+.winner-rank{width:30px;height:30px;border-radius:10px;background:#f1f5f9;display:grid;place-items:center;font-size:12px;font-weight:800;color:#334155;flex:0 0 30px}
+.winner-user{font-size:12px;font-weight:750}.winner-count{font-size:10px;color:var(--muted);margin-top:3px}
+.winner-prize{font-size:13px;font-weight:850;color:#15803d;white-space:nowrap}
+.my-referrals{background:#fff;border:1px solid var(--line);border-radius:17px;padding:15px;margin-top:13px}
+.my-referrals strong{font-size:13px}.my-referrals .count{font-size:25px;font-weight:900;color:var(--blue);margin-top:5px}
+.system-note{font-size:11px;color:var(--muted);line-height:1.5;margin:12px 2px}
+
 </style>
 </head>
 <body>
@@ -68,7 +100,39 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
  <footer>EARNING Money · Home</footer>
 </section>
 <section id="otherPage" hidden>
- <div class="page-placeholder"><div class="big-icon" id="pageIcon">📋</div><h2 id="pageTitle">Tasks</h2><p id="pageMessage">This section will be built next.</p></div>
+ <section id="tasksScreen" hidden>
+  <div class="page-heading"><h1>Available Tasks</h1><p>Complete activities and collect rewards.</p></div>
+  <div class="ad-task">
+   <div class="ad-task-top">
+    <div class="ad-task-icon">▶</div>
+    <div class="ad-task-copy"><strong>Watch Ads</strong><p>Watch an advertisement to participate in the ad reward task.</p></div>
+    <span class="ad-tag">AD</span>
+   </div>
+   <button class="ad-watch" type="button" onclick="startAdTask()">▶ &nbsp; WATCH ADS</button>
+   <p class="ad-note" id="adTaskStatus">Ad reward verification is being connected. No reward is credited until the ad is verified.</p>
+  </div>
+ </section>
+ <section id="leaderboardScreen" hidden>
+  <div class="leaderboard-head">
+   <h1>🏆 Weekly Referral Leaderboard</h1>
+   <p>Invite friends. Reach the Top 10. Win weekly rewards.</p>
+   <div class="leaderboard-time">WEEKLY CONTEST · RESETS EVERY WEEK</div>
+  </div>
+  <div class="podium">
+   <div class="podium-card"><div class="podium-medal">🥈</div><div class="podium-rank">2ND PLACE</div><div class="podium-name">Rank 2</div><div class="podium-refs">— referrals</div><div class="podium-reward">₹300</div></div>
+   <div class="podium-card first"><div class="podium-medal">🥇</div><div class="podium-rank">1ST PLACE</div><div class="podium-name">Rank 1</div><div class="podium-refs">— referrals</div><div class="podium-reward">₹500</div></div>
+   <div class="podium-card"><div class="podium-medal">🥉</div><div class="podium-rank">3RD PLACE</div><div class="podium-name">Rank 3</div><div class="podium-refs">— referrals</div><div class="podium-reward">₹200</div></div>
+  </div>
+  <div class="winner-list">
+   <div class="winner-list-title">Other Winners · Rank 4–10</div>
+   <div class="winner-row"><div class="winner-left"><div class="winner-rank">4</div><div><div class="winner-user">Rank 4</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹50</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">5</div><div><div class="winner-user">Rank 5</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹40</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">6</div><div><div class="winner-user">Rank 6</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹30</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">7</div><div><div class="winner-user">Rank 7</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹20</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">8</div><div><div class="winner-user">Rank 8</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹10</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">9</div><div><div class="winner-user">Rank 9</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹10</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">10</div><div><div class="winner-user">Rank 10</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹10</div></div>
+  </div>
+  <div class="my-referrals"><strong>Your Weekly Referrals</strong><div class="count">—</div><div class="ad-note">Your verified referral count will appear here.</div></div>
+  <p class="system-note">Rewards are shown as configured prizes. Live referral counts, weekly ranking, and reward payouts require the referral backend to be connected.</p>
+ </section>
+ <section id="basicOtherScreen" hidden>
+  <div class="page-placeholder"><div class="big-icon" id="pageIcon">👛</div><h2 id="pageTitle">Wallet</h2><p id="pageMessage">Wallet page will be built next.</p></div>
+ </section>
 </section>
 </main>
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -81,14 +145,21 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 <script>
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u){document.getElementById('profile').textContent='👤 '+(u.first_name||'User');}}
-const pageInfo={tasks:['📋','Tasks','Tasks page will be built next.'],leaderboard:['🏆','Leaderboard','Leaderboard page will be built after the Tasks page.'],wallet:['👛','Wallet','Wallet page will be built next.'],profile:['👤','Profile','Profile page will be built next.']};
+const pageInfo={wallet:['👛','Wallet','Wallet page will be built next.'],profile:['👤','Profile','Profile page will be built next.']};
 function showPage(page){
  const home=page==='home';
  document.getElementById('homePage').hidden=!home;
  document.getElementById('otherPage').hidden=home;
- if(!home){const info=pageInfo[page]||pageInfo.tasks;document.getElementById('pageIcon').textContent=info[0];document.getElementById('pageTitle').textContent=info[1];document.getElementById('pageMessage').textContent=info[2];}
+ document.getElementById('tasksScreen').hidden=page!=='tasks';
+ document.getElementById('leaderboardScreen').hidden=page!=='leaderboard';
+ document.getElementById('basicOtherScreen').hidden=!['wallet','profile'].includes(page);
+ if(['wallet','profile'].includes(page)){const info=pageInfo[page];document.getElementById('pageIcon').textContent=info[0];document.getElementById('pageTitle').textContent=info[1];document.getElementById('pageMessage').textContent=info[2];}
  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  window.scrollTo({top:0,behavior:'smooth'});
+}
+function startAdTask(){
+ const status=document.getElementById('adTaskStatus');
+ status.textContent='Ad provider and secure reward verification are not connected yet. No reward has been added.';
 }
 </script>
 </body></html>
