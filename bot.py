@@ -85,6 +85,13 @@ def initialize_database():
     with db_connect() as conn:
         conn.execute(SCHEMA_SQL)
 
+_schema_ready = False
+def ensure_schema():
+    global _schema_ready
+    if not _schema_ready:
+        initialize_database()
+        _schema_ready = True
+
 def validate_init_data(raw):
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not token:
@@ -212,6 +219,7 @@ def api_status():
 @app.post("/api/me")
 def api_me():
     try:
+        ensure_schema()
         user, start_param = authenticated_user()
         user_id = register_user(user, start_param)
         return jsonify(ok=True, user={"id": user_id, "first_name": user.get("first_name", ""),
@@ -228,6 +236,7 @@ def api_me():
 @app.post("/api/ad/start")
 def api_ad_start():
     try:
+        ensure_schema()
         user, start_param = authenticated_user()
         user_id = register_user(user, start_param)
         ymid = uuid.uuid4().hex
@@ -253,6 +262,11 @@ def api_ad_start():
 
 @app.get("/postback")
 def monetag_postback():
+    try:
+        ensure_schema()
+    except Exception:
+        app.logger.exception('Database schema setup failed')
+        return 'retry', 503
     expected = os.getenv("POSTBACK_SECRET", "")
     supplied = request.args.get("secret", "")
     if not expected or not supplied or not hmac.compare_digest(expected, supplied):
