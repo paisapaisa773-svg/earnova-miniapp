@@ -242,6 +242,9 @@ async function startAdTask(){
   }
   adIsOpening=true; button.disabled=true; button.textContent='PREPARING AD…';
   try{
+    const baseline=await apiPost('/api/me');
+    const beforeCount=baseline.verified_ads || 0;
+    window._lastVerifiedAds=beforeCount;
     const session=await apiPost('/api/ad/start');
     status.textContent='Opening ad…';
     await window.show_12183521({ymid:session.ymid,requestVar:'watch_ads'});
@@ -249,7 +252,8 @@ async function startAdTask(){
     for(let i=0;i<12;i++){
       await new Promise(resolve=>setTimeout(resolve,1500));
       const data=await refreshAccount();
-      if(data && data.verified_ads>=(window._lastVerifiedAds||0)+1){
+      if(data && data.verified_ads>=beforeCount+1){
+        window._lastVerifiedAds=data.verified_ads;
         status.textContent='Verified ad received. Wallet updated.'; break;
       }
     }
