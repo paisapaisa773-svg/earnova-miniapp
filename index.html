@@ -181,4 +181,91 @@ async function startAdTask(){
  }
 }
 </script>
+
+<script>
+/* Live account, server-created ad sessions, and verified wallet display. */
+const API_INIT = () => window.Telegram?.WebApp?.initData || '';
+async function apiPost(path) {
+  const initData = API_INIT();
+  if (!initData) throw new Error('Please open this app inside Telegram.');
+  const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData}, body:'{}'});
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(data.error || 'Server request failed');
+  return data;
+}
+function money(v){ return '₹' + Number(v || 0).toFixed(2); }
+function paintAccount(data){
+  const balance=document.querySelector('.balance');
+  if(balance) balance.textContent=money(data.balance);
+  const stats=document.querySelectorAll('.stat strong');
+  if(stats[0]) stats[0].textContent=String(data.verified_ads || 0);
+  if(stats[1]) stats[1].textContent=money(data.total_earned);
+  const profile=document.getElementById('profile');
+  if(profile && data.user) profile.textContent='👤 '+(data.user.first_name || 'User');
+  const my=document.querySelector('.my-referrals .count');
+  if(my) my.textContent=String(data.verified_referrals || 0);
+  const board=document.querySelector('#leaderboardScreen');
+  if(board){
+    const old=board.querySelector('.winner-list');
+    const podium=board.querySelector('.podium');
+    if(podium) podium.hidden=true;
+    if(old){
+      old.innerHTML='<div class="winner-list-title">Verified Referral Leaders</div>';
+      if(!data.leaderboard?.length){
+        old.insertAdjacentHTML('beforeend','<p class="sub">No verified referrals yet. Be the first to appear here.</p>');
+      } else {
+        data.leaderboard.forEach((u,i)=>{
+          const row=document.createElement('div'); row.className='winner-row';
+          const left=document.createElement('div'); left.className='winner-left';
+          const rank=document.createElement('div'); rank.className='winner-rank'; rank.textContent=String(i+1);
+          const name=document.createElement('div'); name.className='winner-user'; name.textContent=u.name;
+          left.append(rank,name);
+          const count=document.createElement('div'); count.className='winner-prize'; count.textContent=String(u.referrals)+' verified';
+          row.append(left,count); old.append(row);
+        });
+      }
+    }
+    const note=board.querySelector('.system-note');
+    if(note) note.textContent='Only referrals who have completed at least one Monetag-verified paid ad are counted.';
+  }
+}
+async function refreshAccount(){
+  try { const data=await apiPost('/api/me'); paintAccount(data); return data; }
+  catch(e){ const s=document.getElementById('adTaskStatus'); if(s && API_INIT()) s.textContent=e.message; return null; }
+}
+async function startAdTask(){
+  const status=document.getElementById('adTaskStatus');
+  const button=document.querySelector('.ad-watch');
+  if(adIsOpening) return;
+  if(typeof window.show_12183521!=='function'){
+    status.textContent='Ad SDK is not ready. Please try again in a moment.'; return;
+  }
+  adIsOpening=true; button.disabled=true; button.textContent='PREPARING AD…';
+  try{
+    const session=await apiPost('/api/ad/start');
+    status.textContent='Opening ad…';
+    await window.show_12183521({ymid:session.ymid,requestVar:'watch_ads'});
+    status.textContent='Ad closed. Waiting for Monetag server verification…';
+    for(let i=0;i<12;i++){
+      await new Promise(resolve=>setTimeout(resolve,1500));
+      const data=await refreshAccount();
+      if(data && data.verified_ads>=(window._lastVerifiedAds||0)+1){
+        status.textContent='Verified ad received. Wallet updated.'; break;
+      }
+    }
+    if(status.textContent.includes('Waiting')) status.textContent='Ad closed. Verification may take a little longer; check your wallet shortly.';
+  }catch(e){
+    status.textContent=e.message || 'Ad could not be verified. Please try again later.';
+  }finally{
+    adIsOpening=false; button.disabled=false; button.textContent='▶  WATCH ADS';
+  }
+}
+document.addEventListener('DOMContentLoaded', async ()=>{
+  const tg=window.Telegram?.WebApp;
+  if(tg){tg.ready();tg.expand();}
+  const first=await refreshAccount();
+  window._lastVerifiedAds=first?.verified_ads || 0;
+});
+</script>
+
 </body></html>
