@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <title>EARNING Money</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src='//libtl.com/sdk.js' data-zone='12183521' data-sdk='show_12183521'></script>
 <style>
 :root{color-scheme:light;--bg:#f7f9fc;--panel:#fff;--muted:#64748b;--blue:#2563eb;--line:#e2e8f0}
 *{box-sizing:border-box}
@@ -157,9 +158,27 @@ function showPage(page){
  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  window.scrollTo({top:0,behavior:'smooth'});
 }
-function startAdTask(){
+let adIsOpening=false;
+async function startAdTask(){
  const status=document.getElementById('adTaskStatus');
- status.textContent='Ad provider and secure reward verification are not connected yet. No reward has been added.';
+ const button=document.querySelector('.ad-watch');
+ if(adIsOpening)return;
+ if(typeof window.show_12183521!=='function'){
+  status.textContent='Ad is loading. Please wait a few seconds and try again.';
+  return;
+ }
+ adIsOpening=true;
+ if(button){button.disabled=true;button.textContent='LOADING AD…';}
+ status.textContent='Opening advertisement…';
+ try{
+  await window.show_12183521();
+  status.textContent='Advertisement finished. No wallet reward is credited because reward verification is not configured yet.';
+ }catch(error){
+  status.textContent='Ad could not be opened. Please try again later.';
+ }finally{
+  adIsOpening=false;
+  if(button){button.disabled=false;button.textContent='▶  WATCH ADS';}
+ }
 }
 </script>
 </body></html>
