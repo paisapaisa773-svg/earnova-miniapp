@@ -25,6 +25,16 @@ main{width:min(820px,100%);margin:auto;padding:22px 15px calc(32px + env(safe-ar
 .tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:510px}th{text-align:left;padding:12px 13px;color:#68758b;font-size:10px;background:#f8faff;font-weight:800}td{padding:13px;border-top:1px solid #edf0f5;font-size:12px;color:var(--ink)}td:nth-child(3),td:nth-child(4){font-weight:800;white-space:nowrap}.usercell{display:flex;align-items:center;gap:8px;font-weight:750}.avatar{width:28px;height:28px;border-radius:9px;background:#e8efff;color:var(--blue);display:grid;place-items:center;font-size:12px;font-weight:900}.coins{color:#167a55}.refpill{display:inline-block;background:#edf3ff;color:var(--blue-dark);padding:5px 9px;border-radius:20px;font-weight:850}
 #status{border:1px solid #dce6f8;background:#fff;color:#52627b;border-radius:10px;padding:11px 13px;font-size:12px;margin-bottom:14px}
 .empty{padding:22px;text-align:center;color:var(--muted);font-size:12px}
+.useritem{padding:13px 14px;border-top:1px solid #edf0f5;cursor:pointer}
+.useritem:first-child{border-top:0}
+.userhead{display:flex;align-items:center;gap:10px}
+.useridentity{flex:1;min-width:0}.username{font-size:13px;font-weight:800}.userid{font-size:10px;color:var(--muted);margin-top:3px}
+.userstats{display:flex;gap:12px;align-items:center;font-size:11px;font-weight:800;white-space:nowrap}
+.userdetail{display:none;margin:12px 0 0 38px;padding:12px;background:#f1f6ff;border-radius:10px;font-size:12px}
+.useritem.open .userdetail{display:block}
+.detailrow{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.detailrow span{color:#68758b}.detailrow strong{text-align:right}
+.joined{margin-top:7px;padding-top:8px;border-top:1px solid #dce6f8;color:#1747b8;font-weight:700}
+.useritem{cursor:pointer}
 @media(min-width:650px){main{padding-left:22px;padding-right:22px}.stat{padding:22px}.statvalue{font-size:44px}}
 </style>
 </head>
@@ -40,8 +50,8 @@ main{width:min(820px,100%);margin:auto;padding:22px 15px calc(32px + env(safe-ar
   <div class="stat"><div class="statlabel">Total Users</div><div class="statvalue" id="totalUsers">—</div><div class="statfoot">Registered EARNOVA members</div></div>
   <div class="sectionhead"><h2>All Users</h2><span class="count" id="memberCount">0 MEMBERS</span></div>
   <div class="tablebox">
-   <div class="tabletop"><strong>User Details</strong><span>LIVE DATA</span></div>
-   <div class="tablewrap"><table><thead><tr><th>Member</th><th>Telegram ID</th><th>Wallet earning</th><th>Referrals</th></tr></thead><tbody id="users"></tbody></table></div>
+   <div class="tabletop"><strong>User Details</strong><span>Tap a user to view details</span></div>
+   <div id="users" class="userlist"></div>
    <div class="empty" id="empty" hidden>No member records found.</div>
   </div>
  </section>
@@ -60,16 +70,30 @@ async function loadAdmin(){
   const users=Array.isArray(data.users)?data.users:[];
   document.getElementById('totalUsers').textContent=Number(data.total_users||0).toLocaleString('en-IN');
   document.getElementById('memberCount').textContent=users.length.toLocaleString('en-IN')+' MEMBERS';
-  const tbody=document.getElementById('users');tbody.replaceChildren();
+  const list=document.getElementById('users');list.replaceChildren();
   users.forEach(user=>{
-   const tr=document.createElement('tr');
-   const name=String(user.name||'Telegram user');
-   const first=document.createElement('td');first.innerHTML='<div class="usercell"><span class="avatar"></span><span></span></div>';
-   first.querySelector('.avatar').textContent=(name.trim()[0]||'U').toUpperCase();first.querySelectorAll('span')[1].textContent=name;tr.append(first);
-   [String(user.id),Number(user.earning||0).toLocaleString('en-IN')+' coins',Number(user.referrals||0).toLocaleString('en-IN')].forEach((value,index)=>{
-    const td=document.createElement('td');td.textContent=value;
-    if(index===1)td.className='coins';if(index===2){const pill=document.createElement('span');pill.className='refpill';pill.textContent=value;td.replaceChildren(pill);}tr.append(td);
-   });tbody.append(tr);
+   const item=document.createElement('div');item.className='useritem';
+   const head=document.createElement('div');head.className='userhead';
+   const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=(String(user.name||'U').trim()[0]||'U').toUpperCase();
+   const identity=document.createElement('div');identity.className='useridentity';
+   const name=document.createElement('div');name.className='username';name.textContent=String(user.name||'Telegram user');
+   const id=document.createElement('div');id.className='userid';id.textContent='ID: '+String(user.id);
+   identity.append(name,id);
+   const stats=document.createElement('div');stats.className='userstats';
+   const earning=document.createElement('span');earning.className='coins';earning.textContent=Number(user.earning||0).toLocaleString('en-IN')+' coins';
+   const refs=document.createElement('span');refs.className='refpill';refs.textContent=Number(user.referrals||0).toLocaleString('en-IN')+' Ref';
+   stats.append(earning,refs);head.append(avatar,identity,stats);
+   const detail=document.createElement('div');detail.className='userdetail';
+   const addDetail=(label,value)=>{const row=document.createElement('div');row.className='detailrow';const l=document.createElement('span');l.textContent=label;const v=document.createElement('strong');v.textContent=value;row.append(l,v);detail.append(row);};
+   addDetail('Telegram ID',String(user.id));
+   addDetail('Total Earning',Number(user.earning||0).toLocaleString('en-IN')+' coins');
+   addDetail('Total Referrals',String(user.referrals||0));
+   const joined=new Date(user.joined_at);
+   const joinedText=user.joined_at&&!Number.isNaN(joined.getTime())?new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).format(joined):'Not available';
+   const join=document.createElement('div');join.className='joined';join.textContent='Joined: '+joinedText+' (IST)';detail.append(join);
+   item.append(head,detail);
+   item.addEventListener('click',()=>item.classList.toggle('open'));
+   list.append(item);
   });
   document.getElementById('empty').hidden=users.length!==0;
   status.textContent='✓ Owner access verified · Data loaded successfully.';
