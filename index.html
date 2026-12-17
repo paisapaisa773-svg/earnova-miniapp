@@ -72,13 +72,6 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 .my-referrals{background:#fff;border:1px solid var(--line);border-radius:17px;padding:15px;margin-top:13px}
 .my-referrals strong{font-size:13px}.my-referrals .count{font-size:25px;font-weight:900;color:var(--blue);margin-top:5px}
 .system-note{font-size:11px;color:var(--muted);line-height:1.5;margin:12px 2px}
-.ref-welcome-backdrop{position:fixed;inset:0;z-index:30;background:#0f172a99;display:grid;place-items:center;padding:22px}
-.ref-welcome-card{width:min(100%,390px);background:#fff;border-radius:22px;padding:24px 20px;box-shadow:0 18px 60px #0f172a40;text-align:center}
-.ref-welcome-icon{font-size:38px;margin-bottom:8px}
-.ref-welcome-card h2{font-size:23px;margin:0 0 12px}
-.ref-welcome-card p{font-size:14px;line-height:1.6;color:#475569;margin:8px 0}
-.ref-welcome-card .ref-highlight{font-weight:800;color:#1d4ed8}
-.ref-welcome-card button{width:100%;border:0;border-radius:13px;background:var(--blue);color:#fff;padding:15px;font-size:14px;font-weight:800;margin-top:14px}
 
 </style>
 </head>
@@ -181,15 +174,6 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
  <button class="nav-btn" data-page="wallet" onclick="showPage('wallet')"><span class="ico">▣</span><span>Wallet</span></button>
  <button class="nav-btn" data-page="profile" onclick="showPage('profile')"><span class="ico">♙</span><span>Profile</span></button>
 </nav>
-<div id="refWelcome" class="ref-welcome-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="refWelcomeTitle">
- <div class="ref-welcome-card">
-  <div class="ref-welcome-icon">🎉</div>
-  <h2 id="refWelcomeTitle">Welcome to EARNOVA!</h2>
-  <p class="ref-highlight">❤️ आपको एक दोस्त ने Refer किया है।</p>
-  <p>🚀 Mini App खोलें और अपनी Earning शुरू करें।</p>
-  <button type="button" onclick="closeReferralWelcome()">🚀 Start Earning</button>
- </div>
-</div>
 <script>
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u){
@@ -226,17 +210,7 @@ async function apiPost(path) {
   return data;
 }
 function money(v){ return Math.round(Number(v || 0)).toLocaleString('en-IN') + ' coins'; }
-function showReferralWelcome(){
-  const modal=document.getElementById('refWelcome');
-  if(modal) modal.hidden=false;
-}
-function closeReferralWelcome(){
-  const modal=document.getElementById('refWelcome');
-  if(modal) modal.hidden=true;
-  showPage('tasks');
-}
 function paintAccount(data){
-  if(data.referral_joined) showReferralWelcome();
   const balance=document.querySelector('.balance');
   if(balance) balance.textContent=money(data.balance);
   const stats=document.querySelectorAll('.stat strong');
