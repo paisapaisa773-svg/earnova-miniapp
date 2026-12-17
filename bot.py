@@ -205,14 +205,25 @@ def user_summary(user_id):
         "leaderboard": leaderboard,
         "leaderboard_error": leaderboard_error,
         "is_owner": bool(os.getenv("OWNER_TELEGRAM_ID", "").strip()) and str(user_id) == os.getenv("OWNER_TELEGRAM_ID", "").strip(),
-        "test_referrals": 0
+        "test_referrals": 0,
+        "test_leaderboard": []
     }
     if result["is_owner"]:
         with db_connect() as conn:
-            result["test_referrals"] = conn.execute(
+            test_count = conn.execute(
                 "SELECT COUNT(*)::int AS n FROM referral_test_events WHERE owner_telegram_id=%s",
                 (user_id,)
             ).fetchone()["n"]
+            owner = conn.execute(
+                "SELECT COALESCE(first_name, username, 'Owner') AS name FROM app_users WHERE telegram_user_id=%s",
+                (user_id,)
+            ).fetchone()
+        result["test_referrals"] = test_count
+        if test_count > 0:
+            result["test_leaderboard"] = [{
+                "name": (owner["name"] if owner else "Owner") + " (TEST)",
+                "referrals": test_count
+            }]
     return result
 
 @app.after_request
