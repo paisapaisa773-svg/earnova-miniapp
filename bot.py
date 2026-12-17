@@ -168,6 +168,7 @@ def user_summary(user_id):
             """SELECT u.first_name, u.username, COUNT(r.id)::int AS referrals
                FROM referrals r JOIN app_users u ON u.telegram_user_id=r.inviter_telegram_id
                WHERE r.status='verified'
+                 AND r.verified_at >= date_trunc('week', NOW())
                GROUP BY u.telegram_user_id,u.first_name,u.username
                ORDER BY referrals DESC, u.telegram_user_id ASC LIMIT 10"""
         ).fetchall()
@@ -332,11 +333,43 @@ def monetag_postback():
                        reference_id,note) VALUES (%s,%s,'ad_reward',%s,'Monetag valued impression')""",
                     (event["telegram_user_id"], reward, "monetag:" + ymid)
                 )
-            conn.execute(
+            qualified = conn.execute(
                 """UPDATE referrals SET status='verified',verified_at=NOW()
-                   WHERE referred_telegram_id=%s AND status='pending'""",
+                   WHERE referred_telegram_id=%s AND status='pending'
+                   RETURNING inviter_telegram_id,referred_telegram_id""",
                 (event["telegram_user_id"],)
-            )
+            ).fetchone()
+            if qualified:
+                inviter_id = int(qualified["inviter_telegram_id"])
+                referred_id = int(qualified["referred_telegram_id"])
+                # ₹5 to each side, only after the referred user's first paid/valued ad.
+                conn.execute(
+                    """INSERT INTO wallet_transactions
+                       (telegram_user_id,amount,transaction_type,reference_id,note)
+                       VALUES (%s,5,'referral_reward',%s,'Verified referral reward')
+                       ON CONFLICT (reference_id) DO NOTHING""",
+                    (inviter_id, "referral:" + str(referred_id) + ":inviter")
+                )
+                conn.execute(
+                    """INSERT INTO wallet_transactions
+                       (telegram_user_id,amount,transaction_type,reference_id,note)
+                       VALUES (%s,5,'referral_reward',%s,'New user verified referral reward')
+                       ON CONFLICT (reference_id) DO NOTHING""",
+                    (referred_id, "referral:" + str(referred_id) + ":referred")
+                )
+                milestone = conn.execute(
+                    """SELECT COUNT(*)::int AS n FROM referrals
+                       WHERE inviter_telegram_id=%s AND status='verified'""",
+                    (inviter_id,)
+                ).fetchone()["n"]
+                if milestone >= 10:
+                    conn.execute(
+                        """INSERT INTO wallet_transactions
+                           (telegram_user_id,amount,transaction_type,reference_id,note)
+                           VALUES (%s,100,'referral_milestone',%s,'10 verified referrals milestone')
+                           ON CONFLICT (reference_id) DO NOTHING""",
+                        (inviter_id, "referral_milestone:" + str(inviter_id) + ":10")
+                    )
         return "ok", 200
     except Exception:
         app.logger.exception("Monetag postback processing failed")
