@@ -201,15 +201,23 @@ def register_user(user, start_param=""):
     user_id = int(user["id"])
     referral = None
     with db_connect() as conn:
-        conn.execute(
+        # A referral can only be attributed on the user's first-ever registration.
+        # Existing users pressing /start with a referral link must not become referrals.
+        inserted = conn.execute(
             """INSERT INTO app_users(telegram_user_id, username, first_name, last_name, last_seen_at)
                VALUES (%s,%s,%s,%s,NOW())
-               ON CONFLICT (telegram_user_id) DO UPDATE SET
-                 username=EXCLUDED.username, first_name=EXCLUDED.first_name,
-                 last_name=EXCLUDED.last_name, last_seen_at=NOW()""",
+               ON CONFLICT (telegram_user_id) DO NOTHING
+               RETURNING telegram_user_id""",
             (user_id, user.get("username"), user.get("first_name"), user.get("last_name"))
-        )
-        if start_param.startswith("ref_"):
+        ).fetchone()
+        is_new_user = bool(inserted)
+        if not is_new_user:
+            conn.execute(
+                """UPDATE app_users SET username=%s, first_name=%s, last_name=%s, last_seen_at=NOW()
+                   WHERE telegram_user_id=%s""",
+                (user.get("username"), user.get("first_name"), user.get("last_name"), user_id)
+            )
+        if is_new_user and start_param.startswith("ref_"):
             try:
                 inviter_id = int(start_param[4:])
                 if inviter_id > 0 and inviter_id != user_id:
@@ -223,7 +231,8 @@ def register_user(user, start_param=""):
                     ).fetchone()
             except ValueError:
                 pass
-    return {"user_id": user_id, "referral_created": bool(referral),
+    return {"user_id": user_id, "is_new_user": is_new_user,
+            "referral_created": bool(referral),
             "inviter_id": int(referral["inviter_telegram_id"]) if referral else None}
 
 def user_summary(user_id):
