@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff"><title>EARNOVA Admin</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:light;--blue:#2563eb;--bg:#f7f9fc;--line:#e2e8f0;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172033;font-family:Inter,system-ui,Arial,sans-serif}
+main{max-width:760px;margin:auto;padding:22px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+h1{font-size:23px;margin:0}p{color:var(--muted);font-size:12px;margin:6px 0 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;margin-bottom:14px}
+.label{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.7px}
+.value{font-size:30px;font-weight:850;color:var(--blue);margin-top:7px}
+.table-wrap{overflow:auto}.table-title{font-weight:800;font-size:14px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;min-width:420px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #eef2f7;font-size:12px}
+th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+td:nth-child(3),td:nth-child(4){font-weight:750;white-space:nowrap}
+#status{padding:13px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--muted)}
+button{border:0;border-radius:10px;background:var(--blue);color:white;padding:11px 14px;font-weight:750}
+</style></head>
+<body><main>
+<header><div><h1>🛡️ Admin Panel</h1><p>EARNOVA · Owner access only</p></div><button onclick="loadAdmin()">Refresh</button></header>
+<div id="status">Checking admin access…</div>
+<section id="content" hidden>
+ <div class="card"><div class="label">Total Users</div><div class="value" id="totalUsers">—</div></div>
+ <div class="card table-wrap"><div class="table-title">User Earnings & Referrals</div>
+  <table><thead><tr><th>User</th><th>Telegram ID</th><th>Earning</th><th>Referrals</th></tr></thead><tbody id="users"></tbody></table>
+ </div>
+</section>
+</main>
+<script>
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();}
+async function loadAdmin(){
+ const status=document.getElementById('status'),content=document.getElementById('content');
+ status.textContent='Loading admin data…';content.hidden=true;
+ const initData=window.Telegram?.WebApp?.initData||'';
+ if(!initData){status.textContent='Please open Admin Panel from inside the Telegram Mini App.';return;}
+ try{
+  const response=await fetch('/api/admin/summary',{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:'{}'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Access denied');
+  document.getElementById('totalUsers').textContent=Number(data.total_users||0).toLocaleString('en-IN');
+  const tbody=document.getElementById('users');tbody.replaceChildren();
+  (data.users||[]).forEach(user=>{
+   const tr=document.createElement('tr');
+   [user.name,String(user.id),Number(user.earning||0).toLocaleString('en-IN')+' coins',Number(user.referrals||0).toLocaleString('en-IN')].forEach(value=>{
+    const td=document.createElement('td');td.textContent=value;tr.append(td);
+   });tbody.append(tr);
+  });
+  status.textContent='Admin access verified.';content.hidden=false;
+ }catch(error){status.textContent=error.message||'Could not load admin data.';}
+}
+loadAdmin();
+</script></body></html>
