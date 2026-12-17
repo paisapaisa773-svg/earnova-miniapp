@@ -115,21 +115,21 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
  </section>
  <section id="leaderboardScreen" hidden>
   <div class="leaderboard-head">
-   <h1>🏆 Weekly Referral Leaderboard</h1>
-   <p>Invite friends. Reach the Top 10. Win weekly rewards.</p>
-   <div class="leaderboard-time">WEEKLY CONTEST · RESETS EVERY WEEK</div>
+   <h1>🏆 This Week’s Verified Referrals</h1>
+   <p>Live ranking of verified referrals this week.</p>
+   <div class="leaderboard-time">WEEKLY · MONDAY RESET</div>
   </div>
   <div class="podium">
    <div class="podium-card"><div class="podium-medal">🥈</div><div class="podium-rank">2ND PLACE</div><div class="podium-name">Rank 2</div><div class="podium-refs">— referrals</div><div class="podium-reward">₹300</div></div>
    <div class="podium-card first"><div class="podium-medal">🥇</div><div class="podium-rank">1ST PLACE</div><div class="podium-name">Rank 1</div><div class="podium-refs">— referrals</div><div class="podium-reward">₹500</div></div>
    <div class="podium-card"><div class="podium-medal">🥉</div><div class="podium-rank">3RD PLACE</div><div class="podium-name">Rank 3</div><div class="podium-refs">— referrals</div><div class="podium-reward">₹200</div></div>
   </div>
-  <div class="winner-list">
-   <div class="winner-list-title">Other Winners · Rank 4–10</div>
+  <div class="winner-list" id="leaderboardData">
+   <div class="winner-list-title">This Week’s Verified Leaders</div>
    <div class="winner-row"><div class="winner-left"><div class="winner-rank">4</div><div><div class="winner-user">Rank 4</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹50</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">5</div><div><div class="winner-user">Rank 5</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹40</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">6</div><div><div class="winner-user">Rank 6</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹30</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">7</div><div><div class="winner-user">Rank 7</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹20</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">8</div><div><div class="winner-user">Rank 8</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹10</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">9</div><div><div class="winner-user">Rank 9</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹10</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">10</div><div><div class="winner-user">Rank 10</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">₹10</div></div>
   </div>
   <div class="my-referrals"><strong>Your Weekly Referrals</strong><div class="count">—</div><div class="ad-note">Your verified referral count will appear here.</div></div>
-  <p class="system-note">Rewards are shown as configured prizes. Live referral counts, weekly ranking, and reward payouts require the referral backend to be connected.</p>
+  <p class="system-note">Weekly ranking is based on verified referrals. Referral wallet bonuses are separate from weekly contest prizes.</p>
  </section>
  <section id="basicOtherScreen" hidden>
   <section id="walletScreen" hidden>
@@ -145,7 +145,7 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
   <section id="profileScreen" hidden>
    <div class="page-heading"><h1>👤 Account</h1><p>Your Telegram account and referral details.</p></div>
    <div class="winner-list">
-    <div class="winner-list-title">Account details</div>
+    <div class="winner-list-title">Account details</div><p class="ad-note" id="accountLoadError" role="status"></p>
     <div class="winner-row"><div class="winner-user">Name</div><div id="accountName" class="winner-prize">Loading…</div></div>
     <div class="winner-row"><div class="winner-user">Telegram ID</div><div id="accountId" class="winner-prize">—</div></div>
     <div class="winner-row"><div class="winner-user">Verified ads</div><div id="accountAds" class="winner-prize">0</div></div>
@@ -153,8 +153,9 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
    </div>
    <div class="ad-task">
     <div class="ad-task-top"><div class="ad-task-icon">👥</div><div class="ad-task-copy"><strong>Refer & Earn</strong><p>Share your personal Mini App referral link.</p></div></div>
+    <div class="ad-note" style="margin-top:12px">• You get ₹5 when your invited friend completes their first paid, verified ad.<br>• Your friend also gets ₹5 after that same verification.<br>• At 10 verified referrals, you get an additional ₹100 milestone bonus.<br>• Self-referrals and duplicate accounts do not qualify.</div>
     <button class="ad-watch" type="button" onclick="shareEarnovaReferral()">INVITE FRIENDS</button>
-    <p class="ad-note" id="referralStatus">Referral counts update after server verification.</p>
+    <p class="ad-note" id="referralStatus">Your invite link is personal. Rewards are credited only after server verification.</p>
    </div>
   </section>
  </section>
@@ -169,7 +170,11 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 </nav>
 <script>
 const tg=window.Telegram?.WebApp;
-if(tg){tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u){document.getElementById('profile').textContent='👤 '+(u.first_name||'User');}}
+if(tg){tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u){
+ document.getElementById('profile').textContent='👤 '+(u.first_name||'User');
+ const n=document.getElementById('accountName');if(n)n.textContent=u.first_name||'Telegram user';
+ const id=document.getElementById('accountId');if(id)id.textContent=String(u.id||'—');
+}}
 const pageInfo={wallet:['👛','Wallet',''],profile:['👤','Account','']};
 function showPage(page){
  const home=page==='home';
@@ -185,27 +190,6 @@ function showPage(page){
  window.scrollTo({top:0,behavior:'smooth'});
 }
 let adIsOpening=false;
-async function startAdTask(){
- const status=document.getElementById('adTaskStatus');
- const button=document.querySelector('.ad-watch');
- if(adIsOpening)return;
- if(typeof window.show_12183521!=='function'){
-  status.textContent='Ad is loading. Please wait a few seconds and try again.';
-  return;
- }
- adIsOpening=true;
- if(button){button.disabled=true;button.textContent='LOADING AD…';}
- status.textContent='Opening advertisement…';
- try{
-  await window.show_12183521();
-  status.textContent='Advertisement finished. No wallet reward is credited because reward verification is not configured yet.';
- }catch(error){
-  status.textContent='Ad could not be opened. Please try again later.';
- }finally{
-  adIsOpening=false;
-  if(button){button.disabled=false;button.textContent='▶  WATCH ADS';}
- }
-}
 </script>
 
 <script>
@@ -257,12 +241,26 @@ function paintAccount(data){
       }
     }
     const note=board.querySelector('.system-note');
-    if(note) note.textContent='Only referrals who have completed at least one Monetag-verified paid ad are counted.';
+    if(note) note.textContent='Weekly ranking counts referrals verified since Monday. Only Monetag-valued impressions qualify.';
   }
 }
 async function refreshAccount(){
-  try { const data=await apiPost('/api/me'); paintAccount(data); return data; }
-  catch(e){ const s=document.getElementById('adTaskStatus'); if(s && API_INIT()) s.textContent=e.message; return null; }
+  try {
+    const data=await apiPost('/api/me');
+    paintAccount(data);
+    const err=document.getElementById('accountLoadError');if(err)err.textContent='';
+    return data;
+  } catch(e) {
+    const msg=e.message || 'Account data could not be loaded.';
+    const n=document.getElementById('accountName');if(n && n.textContent==='Loading…')n.textContent='Unavailable';
+    const id=document.getElementById('accountId');if(id && id.textContent==='—')id.textContent='Unavailable';
+    const aa=document.getElementById('accountAds');if(aa && aa.textContent==='0')aa.textContent='—';
+    const ar=document.getElementById('accountReferrals');if(ar && ar.textContent==='0')ar.textContent='—';
+    const err=document.getElementById('accountLoadError');if(err)err.textContent=msg;
+    const s=document.getElementById('adTaskStatus');if(s)s.textContent=msg;
+    const board=document.getElementById('leaderboardData');if(board)board.textContent='Leaderboard data unavailable: '+msg;
+    return null;
+  }
 }
 async function startAdTask(){
   const status=document.getElementById('adTaskStatus');
@@ -278,8 +276,12 @@ async function startAdTask(){
     window._lastVerifiedAds=beforeCount;
     const session=await apiPost('/api/ad/start');
     status.textContent='Opening ad…';
-    await window.show_12183521({ymid:session.ymid,requestVar:'watch_ads'});
-    status.textContent='Ad closed. Waiting for Monetag server verification…';
+    const adResult=await window.show_12183521({ymid:session.ymid,requestVar:'watch_ads'});
+    if(adResult?.reward_event_type!=='valued'){
+      status.textContent='Ad finished, but Monetag did not confirm a paid (valued) impression. No reward was added.';
+      return;
+    }
+    status.textContent='Paid impression confirmed by Monetag. Updating verified wallet…';
     for(let i=0;i<12;i++){
       await new Promise(resolve=>setTimeout(resolve,1500));
       const data=await refreshAccount();
@@ -288,7 +290,7 @@ async function startAdTask(){
         status.textContent='Verified ad received. Wallet updated.'; break;
       }
     }
-    if(status.textContent.includes('Waiting')) status.textContent='Ad closed. Verification may take a little longer; check your wallet shortly.';
+    if(status.textContent.includes('Updating verified wallet')) status.textContent='Monetag confirmed the paid ad. Wallet sync may take a little longer; reopen Wallet shortly.';
   }catch(e){
     status.textContent=e.message || 'Ad could not be verified. Please try again later.';
   }finally{
