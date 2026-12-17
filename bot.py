@@ -143,27 +143,59 @@ def authenticated_user():
     raw = request.headers.get("X-Telegram-Init-Data", "")
     return validate_init_data(raw)
 
-def send_telegram_message(chat_id, message):
+def telegram_api(method, payload):
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not token:
-        app.logger.warning("Telegram notification skipped: bot token is not configured")
-        return False
-    payload = json.dumps({"chat_id": int(chat_id), "text": message}).encode("utf-8")
+        return {"ok": False, "description": "Bot token is not configured"}
     req = urllib.request.Request(
-        f"https://api.telegram.org/bot{token}/sendMessage",
-        data=payload,
+        f"https://api.telegram.org/bot{token}/{method}",
+        data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST"
     )
+    with urllib.request.urlopen(req, timeout=8) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+def send_telegram_message(chat_id, message, reply_markup=None):
+    payload = {"chat_id": int(chat_id), "text": message}
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
     try:
-        with urllib.request.urlopen(req, timeout=6) as response:
-            result = json.loads(response.read().decode("utf-8"))
+        result = telegram_api("sendMessage", payload)
         if not result.get("ok"):
-            app.logger.warning("Telegram notification was not accepted: %s", result.get("description", "unknown error"))
+            app.logger.warning("Telegram message was not accepted: %s", result.get("description", "unknown error"))
         return bool(result.get("ok"))
     except Exception:
-        app.logger.exception("Could not send Telegram referral notification")
+        app.logger.exception("Could not send Telegram message")
         return False
+
+def telegram_webhook_secret():
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    return hashlib.sha256(("earnova-telegram-webhook:" + token).encode()).hexdigest() if token else ""
+
+_webhook_setup_done = False
+def ensure_telegram_webhook():
+    global _webhook_setup_done
+    if _webhook_setup_done:
+        return
+    _webhook_setup_done = True
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token:
+        return
+    base_url = os.getenv("RENDER_EXTERNAL_URL", "https://earnova-miniapp-qqgh.onrender.com").rstrip("/")
+    try:
+        result = telegram_api("setWebhook", {
+            "url": base_url + "/telegram/webhook",
+            "secret_token": telegram_webhook_secret(),
+            "allowed_updates": ["message"],
+            "drop_pending_updates": False
+        })
+        if not result.get("ok"):
+            app.logger.warning("Telegram webhook setup failed: %s", result.get("description", "unknown error"))
+        else:
+            app.logger.info("Telegram referral webhook is configured")
+    except Exception:
+        app.logger.exception("Telegram webhook setup request failed")
 
 def register_user(user, start_param=""):
     user_id = int(user["id"])
@@ -245,6 +277,10 @@ def user_summary(user_id):
     }
     return result
 
+@app.before_request
+def configure_telegram_webhook_once():
+    ensure_telegram_webhook()
+
 @app.after_request
 def secure_headers(response):
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
@@ -257,6 +293,51 @@ def secure_headers(response):
 @app.get("/")
 def home():
     return send_from_directory(Path(__file__).parent, "index.html")
+
+@app.post("/telegram/webhook")
+def telegram_webhook():
+    expected = telegram_webhook_secret()
+    supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not expected or not hmac.compare_digest(expected, supplied):
+        return jsonify(ok=False), 403
+    update = request.get_json(silent=True) or {}
+    message = update.get("message") or {}
+    chat = message.get("chat") or {}
+    user = message.get("from") or {}
+    text_value = (message.get("text") or "").strip()
+    if chat.get("type") != "private" or not user.get("id") or not text_value.startswith("/start"):
+        return jsonify(ok=True)
+    parts = text_value.split(maxsplit=1)
+    start_param = parts[1].split("@", 1)[0] if len(parts) > 1 else ""
+    try:
+        ensure_schema()
+        registration = register_user(user, start_param)
+        if registration["referral_created"]:
+            referred_name = (user.get("first_name") or user.get("username") or "New User").strip()
+            send_telegram_message(
+                user["id"],
+                "🎉 Welcome to EARNOVA! ❤️\n\n"
+                "आपको एक दोस्त ने Refer किया है।\n"
+                "🚀 Mini App खोलें और अपनी Earning शुरू करें।",
+                {"inline_keyboard": [[{"text": "🚀 Open Mini App", "web_app": {"url": "https://earnova-miniapp-qqgh.onrender.com"}}]]}
+            )
+            send_telegram_message(
+                registration["inviter_id"],
+                "🎉 New User Joined!\n\n"
+                "आपकी Referral Link से एक नया यूज़र EARNOVA में Join हुआ है। ❤️\n\n"
+                f"👤 User: {referred_name}\n"
+                f"🆔 Telegram ID: {int(user['id'])}\n"
+                "🎁 Referral Status: Joined"
+            )
+        else:
+            send_telegram_message(
+                user["id"],
+                "👋 Welcome to EARNOVA!\nMini App खोलें और अपनी Earning शुरू करें।",
+                {"inline_keyboard": [[{"text": "🚀 Open Mini App", "web_app": {"url": "https://earnova-miniapp-qqgh.onrender.com"}}]]}
+            )
+    except Exception:
+        app.logger.exception("Telegram /start update failed")
+    return jsonify(ok=True)
 
 @app.get("/health")
 def health():
@@ -286,16 +367,6 @@ def api_me():
         user, start_param = authenticated_user()
         registration = register_user(user, start_param)
         user_id = registration["user_id"]
-        if registration["referral_created"]:
-            referred_name = (user.get("first_name") or user.get("username") or "New User").strip()
-            send_telegram_message(
-                registration["inviter_id"],
-                "🎉 New User Joined!\n\n"
-                "आपकी Referral Link से एक नया यूज़र EARNOVA में Join हुआ है। ❤️\n\n"
-                f"👤 User: {referred_name}\n"
-                f"🆔 Telegram ID: {user_id}\n"
-                "🎁 Referral Status: Joined"
-            )
         return jsonify(ok=True, user={"id": user_id, "first_name": user.get("first_name", ""),
                                       "username": user.get("username", "")},
                        referral_joined=registration["referral_created"],
