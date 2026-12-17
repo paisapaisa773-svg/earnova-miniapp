@@ -3,45 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#10182b">
-<title>EARNOVA • Control Room</title>
+<meta name="theme-color" content="#2563eb">
+<title>EARNOVA Admin Panel</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#121e33;--panel2:#172640;--line:#263754;--blue:#4f8cff;--cyan:#45d6e8;--muted:#91a2bd;--white:#f4f7ff}
+:root{color-scheme:light;--blue:#2563eb;--blue-dark:#1747b8;--ink:#17233b;--muted:#718096;--line:#e5eaf2;--bg:#f4f7fc}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 90% -10%,#1d3d70 0,transparent 38%),var(--bg);color:var(--white);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;min-height:100vh}
-main{width:min(900px,100%);margin:auto;padding:calc(22px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom))}
-.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}
-.brand{display:flex;align-items:center;gap:12px}.mark{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#3478ff,#36d5e6);display:grid;place-items:center;font-size:23px;box-shadow:0 8px 25px #2677ff44}
-.eyebrow{font-size:10px;letter-spacing:2px;color:var(--cyan);font-weight:850}.brand h1{font-size:21px;letter-spacing:.3px;margin:3px 0 0}.sub{color:var(--muted);font-size:12px;margin-top:4px}
-.refresh{border:1px solid #35517a;background:#1a2c49;color:#eaf2ff;border-radius:12px;padding:11px 13px;font-weight:800;font-size:12px;display:flex;align-items:center;gap:7px}
-.banner{border:1px solid #2b4770;background:linear-gradient(110deg,#142d52,#16283e 70%);border-radius:18px;padding:16px 17px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.banner strong{font-size:14px}.banner small{display:block;color:#a9bddb;font-size:11px;margin-top:5px}.live{white-space:nowrap;border:1px solid #2e806f;background:#123d3b;color:#74ead0;border-radius:30px;padding:7px 10px;font-size:10px;font-weight:850;letter-spacing:.6px}
-.stat{background:linear-gradient(145deg,#172944,#111d31);border:1px solid #2a3e5c;border-radius:20px;padding:19px;margin-bottom:16px;position:relative;overflow:hidden}
-.stat:after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;right:-35px;top:-55px;background:#3b82f622}
-.statlabel{color:#a9bad4;font-size:11px;text-transform:uppercase;letter-spacing:1.2px;font-weight:800}.statvalue{font-size:39px;line-height:1.15;font-weight:900;margin-top:10px;letter-spacing:-1px}.statfoot{font-size:11px;color:#8fa4c2;margin-top:7px}
-.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:23px 2px 12px;gap:10px}.sectionhead h2{font-size:15px;margin:0}.count{font-size:10px;color:#a9bddb;background:#1a2a43;border:1px solid #2b405e;padding:6px 9px;border-radius:20px}
-.tablebox{background:#111d30;border:1px solid #293c59;border-radius:18px;overflow:hidden}
-.tabletop{padding:15px 16px;border-bottom:1px solid #263852;display:flex;justify-content:space-between;align-items:center}.tabletop strong{font-size:13px}.tabletop span{font-size:10px;color:var(--muted)}
-.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}th{text-align:left;padding:12px 14px;color:#8fa4c2;font-size:9px;text-transform:uppercase;letter-spacing:1px;background:#14233a}td{padding:14px;border-top:1px solid #22334d;font-size:12px;color:#e4ecfa}td:nth-child(3),td:nth-child(4){font-weight:800;white-space:nowrap}.usercell{display:flex;align-items:center;gap:9px;font-weight:750}.avatar{width:29px;height:29px;border-radius:10px;background:#263f65;color:#9ed8ff;display:grid;place-items:center;font-size:12px;font-weight:900}.coins{color:#68dfd2}.refpill{display:inline-block;background:#1d3552;color:#9dc8ff;padding:5px 9px;border-radius:20px;font-weight:850}
-#status{border:1px solid #344966;background:#14233a;color:#b9c9e1;border-radius:13px;padding:12px 14px;font-size:12px;margin-bottom:14px}
-.empty{padding:24px;text-align:center;color:#91a2bd;font-size:12px}
-@media(min-width:650px){main{padding-left:24px;padding-right:24px}.stat{padding:23px}.statvalue{font-size:46px}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;min-height:100vh}
+main{width:min(820px,100%);margin:auto;padding:22px 15px calc(32px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:11px}.mark{width:43px;height:43px;border-radius:13px;background:var(--blue);color:white;display:grid;place-items:center;font-size:21px;font-weight:900}
+.eyebrow{font-size:10px;letter-spacing:1.5px;color:var(--blue);font-weight:850}.brand h1{font-size:20px;margin:2px 0 0}.sub{color:var(--muted);font-size:11px;margin-top:3px}
+.refresh{border:0;background:var(--blue);color:white;border-radius:10px;padding:11px 13px;font-weight:800;font-size:12px}
+.banner{background:white;border:1px solid var(--line);border-radius:14px;padding:14px 15px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.banner strong{font-size:14px}.banner small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.live{white-space:nowrap;background:#eaf8ef;color:#16834a;border-radius:20px;padding:6px 9px;font-size:10px;font-weight:850}
+.stat{background:var(--blue);color:white;border-radius:16px;padding:19px;margin-bottom:20px;box-shadow:0 7px 18px #2563eb20}
+.statlabel{font-size:11px;font-weight:750;letter-spacing:.6px;opacity:.9}.statvalue{font-size:40px;line-height:1.2;font-weight:900;margin-top:7px}.statfoot{font-size:11px;opacity:.85;margin-top:4px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px;gap:10px}.sectionhead h2{font-size:16px;margin:0}.count{font-size:10px;color:var(--blue);background:#eaf1ff;padding:6px 9px;border-radius:20px;font-weight:800}
+.tablebox{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tabletop{padding:14px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.tabletop strong{font-size:13px}.tabletop span{font-size:10px;color:var(--muted)}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:510px}th{text-align:left;padding:12px 13px;color:#68758b;font-size:10px;background:#f8faff;font-weight:800}td{padding:13px;border-top:1px solid #edf0f5;font-size:12px;color:var(--ink)}td:nth-child(3),td:nth-child(4){font-weight:800;white-space:nowrap}.usercell{display:flex;align-items:center;gap:8px;font-weight:750}.avatar{width:28px;height:28px;border-radius:9px;background:#e8efff;color:var(--blue);display:grid;place-items:center;font-size:12px;font-weight:900}.coins{color:#167a55}.refpill{display:inline-block;background:#edf3ff;color:var(--blue-dark);padding:5px 9px;border-radius:20px;font-weight:850}
+#status{border:1px solid #dce6f8;background:#fff;color:#52627b;border-radius:10px;padding:11px 13px;font-size:12px;margin-bottom:14px}
+.empty{padding:22px;text-align:center;color:var(--muted);font-size:12px}
+@media(min-width:650px){main{padding-left:22px;padding-right:22px}.stat{padding:22px}.statvalue{font-size:44px}}
 </style>
 </head>
 <body>
 <main>
  <header class="top">
-  <div class="brand"><div class="mark">⚡</div><div><div class="eyebrow">EARNOVA • OWNER</div><h1>Control Room</h1><div class="sub">Platform overview & member activity</div></div></div>
+  <div class="brand"><div class="mark">⚡</div><div><div class="eyebrow">EARNOVA</div><h1>Admin Panel</h1><div class="sub">Users and earnings overview</div></div></div>
   <button class="refresh" onclick="loadAdmin()"><span>↻</span> Refresh</button>
  </header>
- <div class="banner"><div><strong>Administrator Dashboard</strong><small>Private workspace · Secure Telegram verification</small></div><span class="live">● OWNER AREA</span></div>
+ <div class="banner"><div><strong>Dashboard Overview</strong><small>Manage users, earnings and referrals</small></div><span class="live">● SECURE</span></div>
  <div id="status">Verifying Telegram session…</div>
  <section id="content" hidden>
-  <div class="stat"><div class="statlabel">Total registered users</div><div class="statvalue" id="totalUsers">—</div><div class="statfoot">All users registered on EARNOVA</div></div>
-  <div class="sectionhead"><h2>Member directory</h2><span class="count" id="memberCount">0 MEMBERS</span></div>
+  <div class="stat"><div class="statlabel">Total Users</div><div class="statvalue" id="totalUsers">—</div><div class="statfoot">Registered EARNOVA members</div></div>
+  <div class="sectionhead"><h2>All Users</h2><span class="count" id="memberCount">0 MEMBERS</span></div>
   <div class="tablebox">
-   <div class="tabletop"><strong>User earnings & referrals</strong><span>LIVE DATA</span></div>
+   <div class="tabletop"><strong>User Details</strong><span>LIVE DATA</span></div>
    <div class="tablewrap"><table><thead><tr><th>Member</th><th>Telegram ID</th><th>Wallet earning</th><th>Referrals</th></tr></thead><tbody id="users"></tbody></table></div>
    <div class="empty" id="empty" hidden>No member records found.</div>
   </div>
