@@ -164,23 +164,32 @@ def user_summary(user_id):
                  (SELECT COUNT(*) FROM referrals WHERE inviter_telegram_id=%s AND status='verified') AS referrals""",
             (user_id, user_id, user_id, user_id)
         ).fetchone()
-        leaders = conn.execute(
-            """SELECT u.first_name, u.username, COUNT(r.id)::int AS referrals
-               FROM referrals r JOIN app_users u ON u.telegram_user_id=r.inviter_telegram_id
-               WHERE r.status='verified'
-                 AND r.verified_at >= date_trunc('week', NOW())
-               GROUP BY u.telegram_user_id,u.first_name,u.username
-               ORDER BY referrals DESC, u.telegram_user_id ASC LIMIT 10"""
-        ).fetchall()
+    leaderboard = []
+    leaderboard_error = None
+    try:
+        with db_connect() as conn:
+            leaders = conn.execute(
+                """SELECT u.first_name, u.username, COUNT(r.id)::int AS referrals
+                   FROM referrals r JOIN app_users u ON u.telegram_user_id=r.inviter_telegram_id
+                   WHERE r.status='verified'
+                     AND r.verified_at >= date_trunc('week', NOW())
+                   GROUP BY u.telegram_user_id,u.first_name,u.username
+                   ORDER BY referrals DESC, u.telegram_user_id ASC LIMIT 10"""
+            ).fetchall()
+        leaderboard = [
+            {"name": (x["first_name"] or x["username"] or "Telegram user"), "referrals": x["referrals"]}
+            for x in leaders
+        ]
+    except Exception:
+        app.logger.exception("Weekly leaderboard query failed")
+        leaderboard_error = "Weekly leaderboard is temporarily unavailable"
     return {
         "balance": str(Decimal(row["balance"]).quantize(Decimal("0.01"))),
         "total_earned": str(Decimal(row["total_earned"]).quantize(Decimal("0.01"))),
         "verified_ads": int(row["ads"]),
         "verified_referrals": int(row["referrals"]),
-        "leaderboard": [
-            {"name": (x["first_name"] or x["username"] or "Telegram user"), "referrals": x["referrals"]}
-            for x in leaders
-        ]
+        "leaderboard": leaderboard,
+        "leaderboard_error": leaderboard_error
     }
 
 @app.after_request
