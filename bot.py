@@ -117,8 +117,8 @@ def ensure_schema():
         initialize_database()
         _schema_ready = True
 
-def validate_init_data(raw):
-    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+def validate_init_data(raw, bot_token=None):
+    token = (bot_token or os.getenv("TELEGRAM_BOT_TOKEN", "")).strip()
     if not token:
         raise RuntimeError("Telegram authentication is not configured")
     if not raw or len(raw) > 12000:
@@ -149,12 +149,12 @@ def validate_init_data(raw):
         raise ValueError("Invalid Telegram user")
     return user, pairs.get("start_param", "")
 
-def authenticated_user():
+def authenticated_user(bot_token=None):
     raw = request.headers.get("X-Telegram-Init-Data", "")
-    return validate_init_data(raw)
+    return validate_init_data(raw, bot_token=bot_token)
 
-def telegram_api(method, payload):
-    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+def telegram_api(method, payload, bot_token=None):
+    token = (bot_token or os.getenv("TELEGRAM_BOT_TOKEN", "")).strip()
     if not token:
         return {"ok": False, "description": "Bot token is not configured"}
     req = urllib.request.Request(
@@ -166,12 +166,12 @@ def telegram_api(method, payload):
     with urllib.request.urlopen(req, timeout=8) as response:
         return json.loads(response.read().decode("utf-8"))
 
-def send_telegram_message(chat_id, message, reply_markup=None):
+def send_telegram_message(chat_id, message, reply_markup=None, bot_token=None):
     payload = {"chat_id": int(chat_id), "text": message}
     if reply_markup:
         payload["reply_markup"] = reply_markup
     try:
-        result = telegram_api("sendMessage", payload)
+        result = telegram_api("sendMessage", payload, bot_token=bot_token)
         if not result.get("ok"):
             app.logger.warning("Telegram message was not accepted: %s", result.get("description", "unknown error"))
         return bool(result.get("ok"))
@@ -184,6 +184,7 @@ def telegram_webhook_secret():
     return hashlib.sha256(("earnova-telegram-webhook:" + token).encode()).hexdigest() if token else ""
 
 _webhook_setup_done = False
+_admin_webhook_setup_done = False
 def ensure_telegram_webhook():
     global _webhook_setup_done
     if _webhook_setup_done:
@@ -206,6 +207,33 @@ def ensure_telegram_webhook():
             app.logger.info("Telegram referral webhook is configured")
     except Exception:
         app.logger.exception("Telegram webhook setup request failed")
+
+def admin_telegram_webhook_secret():
+    token = os.getenv("ADMIN_BOT_TOKEN", "").strip()
+    return hashlib.sha256(("earnova-admin-webhook:" + token).encode()).hexdigest() if token else ""
+
+def ensure_admin_telegram_webhook():
+    global _admin_webhook_setup_done
+    if _admin_webhook_setup_done:
+        return
+    _admin_webhook_setup_done = True
+    token = os.getenv("ADMIN_BOT_TOKEN", "").strip()
+    if not token:
+        return
+    base_url = os.getenv("RENDER_EXTERNAL_URL", "https://earnova-miniapp-qqgh.onrender.com").rstrip("/")
+    try:
+        result = telegram_api("setWebhook", {
+            "url": base_url + "/telegram/admin-webhook",
+            "secret_token": admin_telegram_webhook_secret(),
+            "allowed_updates": ["message"],
+            "drop_pending_updates": False
+        }, bot_token=token)
+        if not result.get("ok"):
+            app.logger.warning("Admin Telegram webhook setup failed: %s", result.get("description", "unknown error"))
+        else:
+            app.logger.info("Admin Telegram webhook configured")
+    except Exception:
+        app.logger.exception("Could not configure Admin Telegram webhook")
 
 def register_user(user, start_param=""):
     user_id = int(user["id"])
@@ -299,6 +327,7 @@ def user_summary(user_id):
 @app.before_request
 def configure_telegram_webhook_once():
     ensure_telegram_webhook()
+    ensure_admin_telegram_webhook()
 
 @app.after_request
 def secure_headers(response):
@@ -356,6 +385,27 @@ def telegram_webhook():
             )
     except Exception:
         app.logger.exception("Telegram /start update failed")
+    return jsonify(ok=True)
+
+@app.post("/telegram/admin-webhook")
+def admin_telegram_webhook():
+    expected = admin_telegram_webhook_secret()
+    supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not expected or not hmac.compare_digest(expected, supplied):
+        return jsonify(ok=False), 403
+    update = request.get_json(silent=True) or {}
+    message = update.get("message") or {}
+    chat = message.get("chat") or {}
+    user = message.get("from") or {}
+    text_value = (message.get("text") or "").strip()
+    if chat.get("type") == "private" and user.get("id") and text_value.startswith("/start"):
+        admin_token = os.getenv("ADMIN_BOT_TOKEN", "").strip()
+        send_telegram_message(
+            user["id"],
+            "🛡️ EARNOVA Admin Panel\\n\\nOwner dashboard खोलने के लिए नीचे बटन दबाएँ।",
+            {"inline_keyboard": [[{"text": "🚀 Open Admin Panel", "web_app": {"url": "https://earnova-miniapp-qqgh.onrender.com/admin"}}]]},
+            bot_token=admin_token
+        )
     return jsonify(ok=True)
 
 @app.get("/health")
@@ -438,7 +488,10 @@ def admin_page():
 def api_admin_summary():
     try:
         ensure_schema()
-        user, _ = authenticated_user()
+        admin_token = os.getenv("ADMIN_BOT_TOKEN", "").strip()
+        if not admin_token:
+            return jsonify(error="Admin bot is not configured"), 503
+        user, _ = authenticated_user(bot_token=admin_token)
         configured_admin = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
         if not configured_admin:
             return jsonify(error="Admin access is not configured"), 503
