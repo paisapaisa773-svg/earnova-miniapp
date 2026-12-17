@@ -333,10 +333,6 @@ def monetag_postback():
                     (event_type, zone_id, estimated, ymid)
                 )
                 return "ok", 200
-            fx = Decimal(os.getenv("USD_INR_RATE", "85"))
-            share = Decimal(os.getenv("REVENUE_SHARE", "0.50"))
-            if not fx.is_finite() or fx <= 0 or not share.is_finite() or share < 0 or share > 1:
-                raise ValueError("Invalid reward configuration")
             # Fixed coin reward: 300 coins for each Monetag-valued impression.
             # The postback remains the sole credit trigger; browser close/clicks never pay.
             reward = Decimal("300.00")
