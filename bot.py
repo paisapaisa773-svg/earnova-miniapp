@@ -502,6 +502,7 @@ def api_admin_summary():
             rows = conn.execute(
                 """SELECT u.telegram_user_id,
                           COALESCE(NULLIF(u.first_name,''), NULLIF(u.username,''), 'Telegram user') AS name,
+                          u.created_at AS joined_at,
                           COALESCE(w.total_earned,0) AS total_earned,
                           COALESCE(r.referrals,0)::int AS referrals
                    FROM app_users u
@@ -522,7 +523,8 @@ def api_admin_summary():
         return jsonify(ok=True, total_users=total_users, users=[
             {"id": int(row["telegram_user_id"]), "name": row["name"],
              "earning": str(Decimal(row["total_earned"]).quantize(Decimal("0.01"))),
-             "referrals": int(row["referrals"])}
+             "referrals": int(row["referrals"]),
+             "joined_at": row["joined_at"].isoformat() if row["joined_at"] else None}
             for row in rows
         ])
     except RuntimeError:
