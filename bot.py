@@ -650,20 +650,33 @@ def api_verify_telegram_join():
         if not is_member:
             return jsonify(error="Please join @adsearning00 first, then tap Verify Join."), 403
         with db_connect() as conn:
-            inserted = conn.execute(
-                """INSERT INTO task_claims(telegram_user_id,task_key,reward_amount)
-                   VALUES (%s,'telegram_join_adsearning00',1000)
-                   ON CONFLICT (telegram_user_id,task_key) DO NOTHING
-                   RETURNING id""",
+            claim = conn.execute(
+                """SELECT id, reward_amount, revoked_at FROM task_claims
+                   WHERE telegram_user_id=%s AND task_key='telegram_join_adsearning00'
+                   FOR UPDATE""",
                 (user_id,)
             ).fetchone()
-            if not inserted:
+            if claim and claim["revoked_at"] is None:
                 return jsonify(ok=True, already_claimed=True, credited=False)
+            if claim:
+                # The user left the channel, the previous reward was reversed,
+                # and they have now rejoined. Reactivate the same task claim.
+                conn.execute(
+                    """UPDATE task_claims SET revoked_at=NULL, claimed_at=NOW()
+                       WHERE id=%s""",
+                    (claim["id"],)
+                )
+            else:
+                conn.execute(
+                    """INSERT INTO task_claims(telegram_user_id,task_key,reward_amount)
+                       VALUES (%s,'telegram_join_adsearning00',1000)""",
+                    (user_id,)
+                )
             conn.execute(
                 """INSERT INTO wallet_transactions
                    (telegram_user_id,amount,transaction_type,reference_id,note)
-                   VALUES (%s,1000,'task_reward',%s,'Telegram channel join task reward')""",
-                (user_id, "task:telegram_join_adsearning00:" + str(user_id))
+                   VALUES (%s,1000,'task_reward',%s,'Telegram channel join task reward/reclaim')""",
+                (user_id, "task:telegram_join_adsearning00:" + str(user_id) + ":" + uuid.uuid4().hex)
             )
         return jsonify(ok=True, credited=True, already_claimed=False, reward=1000)
     except RuntimeError:
