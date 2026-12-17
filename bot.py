@@ -255,18 +255,32 @@ def register_user(user, start_param=""):
                    WHERE telegram_user_id=%s""",
                 (user.get("username"), user.get("first_name"), user.get("last_name"), user_id)
             )
-        if is_new_user and start_param.startswith("ref_"):
+        if start_param.startswith("ref_"):
             try:
                 inviter_id = int(start_param[4:])
                 if inviter_id > 0 and inviter_id != user_id:
-                    referral = conn.execute(
-                        """INSERT INTO referrals(inviter_telegram_id,referred_telegram_id)
-                           SELECT %s,%s WHERE EXISTS
-                           (SELECT 1 FROM app_users WHERE telegram_user_id=%s)
-                           ON CONFLICT (referred_telegram_id) DO NOTHING
-                           RETURNING inviter_telegram_id""",
-                        (inviter_id, user_id, inviter_id)
+                    # Telegram can initialize the Mini App before start_param is
+                    # available to the first /api/me call. Permit a short attribution
+                    # retry only for accounts created in the last 10 minutes.
+                    recent_new_account = conn.execute(
+                        """SELECT 1 FROM app_users
+                           WHERE telegram_user_id=%s
+                             AND created_at >= NOW() - INTERVAL '10 minutes'""",
+                        (user_id,)
                     ).fetchone()
+                    existing_referral = conn.execute(
+                        "SELECT 1 FROM referrals WHERE referred_telegram_id=%s",
+                        (user_id,)
+                    ).fetchone()
+                    if (is_new_user or recent_new_account) and not existing_referral:
+                        referral = conn.execute(
+                            """INSERT INTO referrals(inviter_telegram_id,referred_telegram_id)
+                               SELECT %s,%s WHERE EXISTS
+                               (SELECT 1 FROM app_users WHERE telegram_user_id=%s)
+                               ON CONFLICT (referred_telegram_id) DO NOTHING
+                               RETURNING inviter_telegram_id""",
+                            (inviter_id, user_id, inviter_id)
+                        ).fetchone()
             except ValueError:
                 pass
     return {"user_id": user_id, "is_new_user": is_new_user,
