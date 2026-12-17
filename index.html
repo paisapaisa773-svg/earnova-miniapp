@@ -112,6 +112,16 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
    <button class="ad-watch" type="button" onclick="startAdTask()">▶ &nbsp; WATCH ADS</button>
    <p class="ad-note" id="adTaskStatus">Earn 300 coins for each eligible ad verified by the ad provider.</p>
   </div>
+  <div class="ad-task" id="telegramJoinTask">
+   <div class="ad-task-top">
+    <div class="ad-task-icon">📢</div>
+    <div class="ad-task-copy"><strong>Join Telegram Channel</strong><p>Join our official Telegram channel and verify your membership.</p></div>
+    <span class="ad-tag">1,000 COINS</span>
+   </div>
+   <button class="ad-watch" id="joinChannelButton" type="button" onclick="openJoinChannel()">📢 &nbsp; JOIN CHANNEL</button>
+   <button class="ad-watch" id="verifyChannelButton" type="button" onclick="verifyChannelJoin()" style="background:#1d4ed8">✓ &nbsp; VERIFY JOIN</button>
+   <p class="ad-note" id="telegramJoinStatus">Join the channel first, then tap Verify Join. Reward is credited once per account.</p>
+  </div>
  </section>
  <section id="leaderboardScreen" hidden>
   <div class="leaderboard-head">
@@ -346,6 +356,29 @@ async function startAdTask(){
   }finally{
     adIsOpening=false; button.disabled=false; button.textContent='▶  WATCH ADS';
   }
+}
+function openJoinChannel(){
+ const url='https://t.me/adsearning00';
+ if(window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink(url);
+ else window.open(url,'_blank','noopener');
+}
+async function verifyChannelJoin(){
+ const status=document.getElementById('telegramJoinStatus');
+ const button=document.getElementById('verifyChannelButton');
+ if(!status||!button)return;
+ button.disabled=true;button.textContent='VERIFYING…';status.textContent='Checking your Telegram channel membership…';
+ try{
+  const data=await apiPost('/api/task/telegram-join/verify');
+  status.textContent=data.already_claimed?'You have already received this task reward.':'Membership verified! 1,000 coins added to your wallet.';
+  await refreshAccount();
+  if(data.already_claimed||data.credited){
+   button.textContent='✓ REWARD CLAIMED';button.disabled=true;
+   const join=document.getElementById('joinChannelButton');if(join)join.disabled=true;
+  }else{button.textContent='✓ VERIFY JOIN';button.disabled=false;}
+ }catch(e){
+  status.textContent=e.message||'Could not verify membership. Join the channel and try again.';
+  button.textContent='✓ VERIFY JOIN';button.disabled=false;
+ }
 }
 function updateWithdrawCountdown(){
  const target=new Date('2027-01-26T00:00:00+05:30');
