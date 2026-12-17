@@ -132,7 +132,31 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
   <p class="system-note">Rewards are shown as configured prizes. Live referral counts, weekly ranking, and reward payouts require the referral backend to be connected.</p>
  </section>
  <section id="basicOtherScreen" hidden>
-  <div class="page-placeholder"><div class="big-icon" id="pageIcon">👛</div><h2 id="pageTitle">Wallet</h2><p id="pageMessage">Wallet page will be built next.</p></div>
+  <section id="walletScreen" hidden>
+   <div class="page-heading"><h1>💰 Wallet</h1><p>Your verified earnings and withdrawal availability.</p></div>
+   <div class="wallet"><div class="wallet-label">AVAILABLE BALANCE</div><div class="balance" id="walletPageBalance">₹0.00</div><div class="wallet-note">Only verified credits are included.</div></div>
+   <div class="ad-task">
+    <div class="ad-task-top"><div class="ad-task-icon">💸</div><div class="ad-task-copy"><strong>Withdrawals</strong><p>Withdrawal access is scheduled to open on 26 January 2027.</p></div></div>
+    <div class="ad-note" id="withdrawCountdown">Checking withdrawal opening date…</div>
+    <button class="ad-watch" type="button" disabled style="opacity:.55;cursor:not-allowed">WITHDRAWALS NOT OPEN</button>
+   </div>
+   <div class="winner-list"><div class="winner-list-title">Wallet information</div><p class="sub">Your balance updates only after the server verifies an eligible activity. No manual or unverified ad reward is added.</p></div>
+  </section>
+  <section id="profileScreen" hidden>
+   <div class="page-heading"><h1>👤 Account</h1><p>Your Telegram account and referral details.</p></div>
+   <div class="winner-list">
+    <div class="winner-list-title">Account details</div>
+    <div class="winner-row"><div class="winner-user">Name</div><div id="accountName" class="winner-prize">Loading…</div></div>
+    <div class="winner-row"><div class="winner-user">Telegram ID</div><div id="accountId" class="winner-prize">—</div></div>
+    <div class="winner-row"><div class="winner-user">Verified ads</div><div id="accountAds" class="winner-prize">0</div></div>
+    <div class="winner-row"><div class="winner-user">Verified referrals</div><div id="accountReferrals" class="winner-prize">0</div></div>
+   </div>
+   <div class="ad-task">
+    <div class="ad-task-top"><div class="ad-task-icon">👥</div><div class="ad-task-copy"><strong>Refer & Earn</strong><p>Share your personal Mini App referral link.</p></div></div>
+    <button class="ad-watch" type="button" onclick="shareEarnovaReferral()">INVITE FRIENDS</button>
+    <p class="ad-note" id="referralStatus">Referral counts update after server verification.</p>
+   </div>
+  </section>
  </section>
 </section>
 </main>
@@ -146,7 +170,7 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 <script>
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u){document.getElementById('profile').textContent='👤 '+(u.first_name||'User');}}
-const pageInfo={wallet:['👛','Wallet','Wallet page will be built next.'],profile:['👤','Profile','Profile page will be built next.']};
+const pageInfo={wallet:['👛','Wallet',''],profile:['👤','Account','']};
 function showPage(page){
  const home=page==='home';
  document.getElementById('homePage').hidden=!home;
@@ -154,7 +178,9 @@ function showPage(page){
  document.getElementById('tasksScreen').hidden=page!=='tasks';
  document.getElementById('leaderboardScreen').hidden=page!=='leaderboard';
  document.getElementById('basicOtherScreen').hidden=!['wallet','profile'].includes(page);
- if(['wallet','profile'].includes(page)){const info=pageInfo[page];document.getElementById('pageIcon').textContent=info[0];document.getElementById('pageTitle').textContent=info[1];document.getElementById('pageMessage').textContent=info[2];}
+ document.getElementById('walletScreen').hidden=page!=='wallet';
+ document.getElementById('profileScreen').hidden=page!=='profile';
+ if(page==='wallet') updateWithdrawCountdown();
  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -202,6 +228,11 @@ function paintAccount(data){
   if(stats[1]) stats[1].textContent=money(data.total_earned);
   const profile=document.getElementById('profile');
   if(profile && data.user) profile.textContent='👤 '+(data.user.first_name || 'User');
+  const wb=document.getElementById('walletPageBalance'); if(wb) wb.textContent=money(data.balance);
+  const an=document.getElementById('accountName'); if(an) an.textContent=data.user?.first_name || 'Telegram user';
+  const ai=document.getElementById('accountId'); if(ai) ai.textContent=String(data.user?.id || '—');
+  const aa=document.getElementById('accountAds'); if(aa) aa.textContent=String(data.verified_ads || 0);
+  const ar=document.getElementById('accountReferrals'); if(ar) ar.textContent=String(data.verified_referrals || 0);
   const my=document.querySelector('.my-referrals .count');
   if(my) my.textContent=String(data.verified_referrals || 0);
   const board=document.querySelector('#leaderboardScreen');
@@ -263,6 +294,23 @@ async function startAdTask(){
   }finally{
     adIsOpening=false; button.disabled=false; button.textContent='▶  WATCH ADS';
   }
+}
+function updateWithdrawCountdown(){
+ const target=new Date('2027-01-26T00:00:00+05:30');
+ const el=document.getElementById('withdrawCountdown');
+ if(!el)return;
+ const ms=target.getTime()-Date.now();
+ if(ms<=0){el.textContent='The scheduled opening date has arrived. Withdrawal activation still requires administrator and payment verification.';return;}
+ const days=Math.floor(ms/86400000),hours=Math.floor((ms%86400000)/3600000);
+ el.textContent='Opens in '+days+' days and '+hours+' hours. Withdrawals are currently closed.';
+}
+function shareEarnovaReferral(){
+ const id=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+ if(!id){const el=document.getElementById('referralStatus');if(el)el.textContent='Open Earnova inside Telegram to get your referral link.';return;}
+ const link='https://t.me/Earn0vaRewardBot?startapp=ref_'+id;
+ const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Join Earnova!');
+ if(window.Telegram?.WebApp?.openTelegramLink)window.Telegram.WebApp.openTelegramLink(share);
+ else window.open(share,'_blank','noopener');
 }
 document.addEventListener('DOMContentLoaded', async ()=>{
   const tg=window.Telegram?.WebApp;
