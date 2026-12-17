@@ -155,11 +155,11 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
     <div class="ad-task-top"><div class="ad-task-icon">👥</div><div class="ad-task-copy"><strong>Refer & Earn</strong><p>Share your personal Mini App referral link.</p></div></div>
     <div class="ad-note" style="margin-top:12px">• You get 500 coins when your invited friend completes their first verified ad.<br>• Your friend also gets 500 coins after that same verification.<br>• At 10 verified referrals, you get an additional 10,000 coins milestone bonus.<br>• Self-referrals and duplicate accounts do not qualify.</div>
     <button class="ad-watch" type="button" onclick="shareEarnovaReferral()">INVITE FRIENDS</button>
-    <div id="ownerTestReferral" hidden style="margin-top:14px;padding:12px;border:1px dashed #2563eb;border-radius:12px;background:#eff6ff">
-     <strong style="font-size:12px;color:#1d4ed8">OWNER-ONLY TEST MODE</strong>
-     <p class="ad-note" style="margin:6px 0">Test entries are separate from real referrals and never add coins.</p>
-     <button class="ad-watch" type="button" style="margin-top:6px" onclick="addOwnerTestReferral()">＋ ADD TEST REFERRAL</button>
-     <p class="ad-note" id="ownerTestStatus">Test referrals: 0</p>
+    <div class="my-referrals" style="margin-top:14px">
+     <strong>👥 My Referrals</strong>
+     <div class="count" id="myReferralCount">0</div>
+     <div class="ad-note">People who joined using your invite link.</div>
+     <div id="myReferralList" style="margin-top:10px"></div>
     </div>
     <p class="ad-note" id="referralStatus">Your invite link is personal. Rewards are credited only after server verification.</p>
    </div>
@@ -225,10 +225,30 @@ function paintAccount(data){
   const ar=document.getElementById('accountReferrals'); if(ar) ar.textContent=String(data.verified_referrals || 0);
   const my=document.querySelector('.my-referrals .count');
   if(my) my.textContent=String(data.verified_referrals || 0);
-  const testPanel=document.getElementById('ownerTestReferral');
-  if(testPanel) testPanel.hidden=!data.is_owner;
-  const testStatus=document.getElementById('ownerTestStatus');
-  if(testStatus && data.is_owner) testStatus.textContent='Test referrals: '+String(data.test_referrals || 0);
+  const referralList=document.getElementById('myReferralList');
+  const referralCount=document.getElementById('myReferralCount');
+  const myReferrals=Array.isArray(data.my_referrals)?data.my_referrals:[];
+  if(referralCount) referralCount.textContent=String(myReferrals.length);
+  if(referralList){
+    referralList.replaceChildren();
+    if(!myReferrals.length){
+      const empty=document.createElement('p'); empty.className='ad-note';
+      empty.textContent='No referrals yet. Invite friends to see them listed here.';
+      referralList.append(empty);
+    } else {
+      myReferrals.forEach(ref=>{
+        const row=document.createElement('div'); row.className='winner-row';
+        const details=document.createElement('div');
+        const name=document.createElement('div'); name.className='winner-user'; name.textContent=ref.name||'Telegram user';
+        const date=document.createElement('div'); date.className='winner-count'; date.textContent='Joined: '+(ref.joined_at||'Date unavailable');
+        details.append(name,date);
+        const status=document.createElement('span'); status.className='winner-prize';
+        status.textContent=ref.status==='verified'?'Verified':ref.status==='pending'?'Pending':'Not qualified';
+        status.style.color=ref.status==='verified'?'#15803d':'#b45309';
+        row.append(details,status); referralList.append(row);
+      });
+    }
+  }
   const board=document.querySelector('#leaderboardScreen');
   if(board){
     const leaders=Array.isArray(data.leaderboard)?data.leaderboard:[];
@@ -269,27 +289,6 @@ function paintAccount(data){
           const prize=document.createElement('div'); prize.className='winner-prize'; prize.textContent=rewards[rank-1].toLocaleString('en-IN')+' coins';
           row.append(left,prize); old.append(row);
         });
-      }
-      if(data.is_owner){
-        const previewTitle=document.createElement('div');
-        previewTitle.className='winner-list-title';
-        previewTitle.style.cssText='margin-top:18px;padding-top:14px;border-top:1px dashed #93c5fd;color:#1d4ed8';
-        previewTitle.textContent='OWNER TEST PREVIEW · NOT OFFICIAL'; old.append(previewTitle);
-        const previewNote=document.createElement('p'); previewNote.className='sub';
-        previewNote.textContent='Separate test ranking. It does not affect public ranks, rewards, or wallet coins.'; old.append(previewNote);
-        if(data.test_leaderboard?.length){
-          data.test_leaderboard.forEach((u,i)=>{
-            const row=document.createElement('div'); row.className='winner-row';
-            const left=document.createElement('div'); left.className='winner-left';
-            const rank=document.createElement('div'); rank.className='winner-rank'; rank.textContent='T'+String(i+1);
-            const name=document.createElement('div'); name.className='winner-user'; name.textContent=u.name;
-            left.append(rank,name);
-            const count=document.createElement('div'); count.className='winner-prize'; count.style.color='#1d4ed8'; count.textContent=Number(u.referrals||0).toLocaleString('en-IN')+' test';
-            row.append(left,count); old.append(row);
-          });
-        } else {
-          const empty=document.createElement('p'); empty.className='sub'; empty.textContent='No test entries yet. Add one from Profile → Owner Test Mode.'; old.append(empty);
-        }
       }
     }
     const note=board.querySelector('.system-note');
@@ -356,17 +355,6 @@ function updateWithdrawCountdown(){
  if(ms<=0){el.textContent='The scheduled opening date has arrived. Withdrawal activation still requires administrator and payment verification.';return;}
  const days=Math.floor(ms/86400000),hours=Math.floor((ms%86400000)/3600000);
  el.textContent='Opens in '+days+' days and '+hours+' hours. Coin redemption is currently closed.';
-}
-async function addOwnerTestReferral(){
- const status=document.getElementById('ownerTestStatus');
- const button=document.querySelector('#ownerTestReferral button');
- if(button) button.disabled=true;
- try{
-  await apiPost('/api/owner/test-referral');
-  const data=await refreshAccount();
-  if(status) status.textContent='Test referrals: '+String(data?.test_referrals || 0);
- }catch(e){if(status)status.textContent=e.message || 'Test referral failed.';}
- finally{if(button)button.disabled=false;}
 }
 function shareEarnovaReferral(){
  const id=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
