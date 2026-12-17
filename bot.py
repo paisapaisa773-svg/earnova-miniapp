@@ -82,6 +82,14 @@ CREATE TABLE IF NOT EXISTS referrals (
 CREATE INDEX IF NOT EXISTS idx_ad_events_user_time ON ad_events(telegram_user_id, received_at DESC);
 CREATE INDEX IF NOT EXISTS idx_wallet_transactions_user_time ON wallet_transactions(telegram_user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_referrals_inviter_status ON referrals(inviter_telegram_id, status);
+CREATE TABLE IF NOT EXISTS task_claims (
+    id BIGSERIAL PRIMARY KEY,
+    telegram_user_id BIGINT NOT NULL REFERENCES app_users(telegram_user_id),
+    task_key TEXT NOT NULL,
+    reward_amount NUMERIC(12,2) NOT NULL,
+    claimed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (telegram_user_id, task_key)
+);
 """
 
 def database_url():
@@ -387,6 +395,55 @@ def api_me():
     except Exception:
         app.logger.exception("User sync failed")
         return jsonify(error="Could not load account"), 503
+
+@app.post("/api/task/telegram-join/verify")
+def api_verify_telegram_join():
+    try:
+        ensure_schema()
+        user, _ = authenticated_user()
+        user_id = int(user["id"])
+        register_user(user)
+        channel = os.getenv("TELEGRAM_TASK_CHANNEL", "@adsearning00").strip()
+        membership = telegram_api("getChatMember", {
+            "chat_id": channel,
+            "user_id": user_id
+        })
+        if not membership.get("ok"):
+            description = membership.get("description", "Membership could not be checked")
+            app.logger.warning("Channel membership check failed: %s", description)
+            return jsonify(error="Membership check unavailable. Please contact support if this continues."), 503
+        member = membership.get("result") or {}
+        status = member.get("status")
+        is_member = status in ("creator", "administrator", "member") or (
+            status == "restricted" and bool(member.get("is_member"))
+        )
+        if not is_member:
+            return jsonify(error="Please join @adsearning00 first, then tap Verify Join."), 403
+        with db_connect() as conn:
+            inserted = conn.execute(
+                """INSERT INTO task_claims(telegram_user_id,task_key,reward_amount)
+                   VALUES (%s,'telegram_join_adsearning00',1000)
+                   ON CONFLICT (telegram_user_id,task_key) DO NOTHING
+                   RETURNING id""",
+                (user_id,)
+            ).fetchone()
+            if not inserted:
+                return jsonify(ok=True, already_claimed=True, credited=False)
+            conn.execute(
+                """INSERT INTO wallet_transactions
+                   (telegram_user_id,amount,transaction_type,reference_id,note)
+                   VALUES (%s,1000,'task_reward',%s,'Telegram channel join task reward')""",
+                (user_id, "task:telegram_join_adsearning00:" + str(user_id))
+            )
+        return jsonify(ok=True, credited=True, already_claimed=False, reward=1000)
+    except RuntimeError:
+        return jsonify(error="Telegram authentication setup is incomplete"), 503
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 401
+    except Exception:
+        app.logger.exception("Telegram join task verification failed")
+        return jsonify(error="Could not verify channel membership right now. Please try again."), 503
+
 
 @app.post("/api/ad/start")
 def api_ad_start():
