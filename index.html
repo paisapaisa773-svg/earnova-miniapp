@@ -70,6 +70,15 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 .winner-user{font-size:12px;font-weight:750}.winner-count{font-size:10px;color:var(--muted);margin-top:3px}
 .winner-prize{font-size:13px;font-weight:850;color:#15803d;white-space:nowrap}
 .my-referrals{background:#fff;border:1px solid var(--line);border-radius:17px;padding:15px;margin-top:13px}
+.referral-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.referral-stat{background:#eff6ff;border:1px solid #dbeafe;border-radius:14px;padding:13px}
+.referral-stat span{display:block;font-size:11px;color:#526783}
+.referral-stat b{display:block;font-size:25px;color:#2563eb;margin-top:4px}
+.referral-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #eef2f7}
+.referral-row:last-child{border-bottom:0}
+.referral-date{font-size:10px;color:var(--muted);margin-top:4px}
+.referral-badge{font-size:10px;font-weight:800;padding:6px 9px;border-radius:20px;background:#fef3c7;color:#92400e;white-space:nowrap}
+.referral-badge.verified{background:#dcfce7;color:#166534}
 .my-referrals strong{font-size:13px}.my-referrals .count{font-size:25px;font-weight:900;color:var(--blue);margin-top:5px}
 .system-note{font-size:11px;color:var(--muted);line-height:1.5;margin:12px 2px}
 
@@ -168,10 +177,13 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
      <button class="ad-watch" type="button" style="flex:1;min-width:140px;margin:0" onclick="copyEarnovaReferral()">📋 COPY LINK</button>
      <button class="ad-watch" type="button" style="flex:1;min-width:140px;margin:0" onclick="shareEarnovaReferral()">👥 INVITE FRIENDS</button>
     </div>
-    <div class="my-referrals" style="margin-top:14px">
+    <div class="referral-stats">
+     <div class="referral-stat"><span>Total Referrals</span><b id="myReferralCount">0</b></div>
+     <div class="referral-stat"><span>Pending</span><b id="pendingReferralCount">0</b></div>
+    </div>
+    <div class="my-referrals">
      <strong>👥 My Referrals</strong>
-     <div class="count" id="myReferralCount">0</div>
-     <div class="ad-note">People who joined using your invite link.</div>
+     <div class="ad-note" style="margin-top:5px">People who joined using your invite link.</div>
      <div id="myReferralList" style="margin-top:10px"></div>
     </div>
     <p class="ad-note" id="referralStatus">Your invite link is personal. Rewards are credited only after server verification.</p>
@@ -266,6 +278,8 @@ function paintAccount(data){
   const referralCount=document.getElementById('myReferralCount');
   const myReferrals=Array.isArray(data.my_referrals)?data.my_referrals:[];
   if(referralCount) referralCount.textContent=String(myReferrals.length);
+  const pendingEl=document.getElementById('pendingReferralCount');
+  if(pendingEl) pendingEl.textContent=String(myReferrals.filter(ref=>ref.status==='pending').length);
   if(referralList){
     referralList.replaceChildren();
     if(!myReferrals.length){
@@ -274,14 +288,13 @@ function paintAccount(data){
       referralList.append(empty);
     } else {
       myReferrals.forEach(ref=>{
-        const row=document.createElement('div'); row.className='winner-row';
+        const row=document.createElement('div'); row.className='referral-row';
         const details=document.createElement('div');
         const name=document.createElement('div'); name.className='winner-user'; name.textContent=ref.name||'Telegram user';
-        const date=document.createElement('div'); date.className='winner-count'; date.textContent='Joined: '+(ref.joined_at||'Date unavailable');
+        const date=document.createElement('div'); date.className='referral-date'; date.textContent='Joined: '+(ref.joined_at||'Date unavailable');
         details.append(name,date);
-        const status=document.createElement('span'); status.className='winner-prize';
+        const status=document.createElement('span'); status.className='referral-badge'+(ref.status==='verified'?' verified':'');
         status.textContent=ref.status==='verified'?'Verified':ref.status==='pending'?'Pending':'Not qualified';
-        status.style.color=ref.status==='verified'?'#15803d':'#b45309';
         row.append(details,status); referralList.append(row);
       });
     }
