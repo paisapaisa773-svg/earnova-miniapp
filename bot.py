@@ -383,10 +383,42 @@ def telegram_webhook():
                 f"🆔 Telegram ID: {int(user['id'])}\n"
                 "🎁 Referral Status: Joined"
             )
+        elif start_param.startswith("ref_"):
+            # Existing accounts cannot be counted as a new referral.
+            try:
+                inviter_id = int(start_param[4:])
+            except ValueError:
+                inviter_id = 0
+            if inviter_id > 0 and inviter_id != int(user["id"]):
+                with db_connect() as conn:
+                    inviter_exists = conn.execute(
+                        "SELECT 1 FROM app_users WHERE telegram_user_id=%s",
+                        (inviter_id,)
+                    ).fetchone()
+                if inviter_exists:
+                    already_message = (
+                        "⚠️ User Already Registered!\n\n"
+                        "यह Telegram user पहले से EARNOVA इस्तेमाल कर रहा है।\n"
+                        "इस referral को नया referral नहीं गिना जाएगा।"
+                    )
+                    send_telegram_message(user["id"], already_message)
+                    send_telegram_message(inviter_id, already_message)
+                else:
+                    send_telegram_message(
+                        user["id"],
+                        "👋 Welcome to EARNOVA!\\nMini App खोलें और अपनी Earning शुरू करें।",
+                        {"inline_keyboard": [[{"text": "🚀 Open Mini App", "web_app": {"url": "https://earnova-miniapp-qqgh.onrender.com"}}]]}
+                    )
+            else:
+                send_telegram_message(
+                    user["id"],
+                    "👋 Welcome to EARNOVA!\\nMini App खोलें और अपनी Earning शुरू करें।",
+                    {"inline_keyboard": [[{"text": "🚀 Open Mini App", "web_app": {"url": "https://earnova-miniapp-qqgh.onrender.com"}}]]}
+                )
         else:
             send_telegram_message(
                 user["id"],
-                "👋 Welcome to EARNOVA!\nMini App खोलें और अपनी Earning शुरू करें।",
+                "👋 Welcome to EARNOVA!\\nMini App खोलें और अपनी Earning शुरू करें।",
                 {"inline_keyboard": [[{"text": "🚀 Open Mini App", "web_app": {"url": "https://earnova-miniapp-qqgh.onrender.com"}}]]}
             )
     except Exception:
