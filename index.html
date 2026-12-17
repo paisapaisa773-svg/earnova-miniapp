@@ -121,6 +121,7 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
    <button class="ad-watch" id="joinChannelButton" type="button" onclick="openJoinChannel()">📢 &nbsp; JOIN CHANNEL</button>
    <button class="ad-watch" id="verifyChannelButton" type="button" onclick="verifyChannelJoin()" style="background:#1d4ed8">✓ &nbsp; VERIFY JOIN</button>
    <p class="ad-note" id="telegramJoinStatus">Join the channel first, then tap Verify Join. Reward is credited once per account.</p>
+   <p class="ad-note" style="color:#b45309;margin-top:8px">⚠️ If you unsubscribe from our Telegram channel later, 1,000 coins will be deducted from your wallet.</p>
   </div>
  </section>
  <section id="leaderboardScreen" hidden>
@@ -221,6 +222,26 @@ async function apiPost(path) {
 }
 function money(v){ return Math.round(Number(v || 0)).toLocaleString('en-IN') + ' coins'; }
 function paintAccount(data){
+  const task=document.getElementById('telegramJoinTask');
+  const joinBtn=document.getElementById('joinChannelButton');
+  const verifyBtn=document.getElementById('verifyChannelButton');
+  const taskStatus=document.getElementById('telegramJoinStatus');
+  const joinState=data.telegram_join_task?.state || 'not_claimed';
+  if(task && joinBtn && verifyBtn && taskStatus){
+    if(joinState==='completed'){
+      task.style.opacity='0.58';
+      joinBtn.hidden=true; verifyBtn.hidden=true;
+      taskStatus.textContent='✓ Completed — 1,000 coins credited. Channel membership is being monitored.';
+      taskStatus.style.color='#15803d';
+    }else if(joinState==='revoked'){
+      task.style.opacity='1';
+      joinBtn.hidden=true; verifyBtn.hidden=true;
+      taskStatus.textContent='Membership removed — 1,000 coins have been deducted from your wallet. This task reward cannot be claimed again.';
+      taskStatus.style.color='#b91c1c';
+    }else if(joinState==='check_unavailable'){
+      taskStatus.textContent='Membership check temporarily unavailable. Your wallet has not been changed.';
+    }
+  }
   const balance=document.querySelector('.balance');
   if(balance) balance.textContent=money(data.balance);
   const stats=document.querySelectorAll('.stat strong');
@@ -402,6 +423,10 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   if(tg){tg.ready();tg.expand();}
   const first=await refreshAccount();
   window._lastVerifiedAds=first?.verified_ads || 0;
+  // Telegram does not send a membership-left event to this Mini App.
+  // Recheck while the app is open and whenever the user returns to it.
+  window.setInterval(()=>{ if(!document.hidden) refreshAccount(); },30000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refreshAccount(); });
 });
 </script>
 
