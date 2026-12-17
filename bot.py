@@ -261,7 +261,8 @@ def api_ad_start():
                    VALUES ('monetag',%s,%s,%s,%s,'pending')""",
                 ("pending:" + ymid, ymid, user_id, ad_number)
             )
-        return jsonify(ok=True, ymid=ymid)
+        return jsonify(ok=True, ymid=ymid,
+                       verified_ads=(count["verified_ad_count"] if count else 0))
     except RuntimeError:
         return jsonify(error="Telegram authentication setup is incomplete"), 503
     except ValueError as exc:
