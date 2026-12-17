@@ -249,6 +249,30 @@ function paintAccount(data){
           row.append(left,count); old.append(row);
         });
       }
+      if(data.is_owner){
+        const previewTitle=document.createElement('div');
+        previewTitle.className='winner-list-title';
+        previewTitle.style.cssText='margin-top:18px;padding-top:14px;border-top:1px dashed #93c5fd;color:#1d4ed8';
+        previewTitle.textContent='OWNER TEST PREVIEW · NOT OFFICIAL';
+        old.append(previewTitle);
+        const previewNote=document.createElement('p');
+        previewNote.className='sub';
+        previewNote.textContent='Separate test ranking. It does not affect public ranks, rewards, or wallet coins.';
+        old.append(previewNote);
+        if(data.test_leaderboard?.length){
+          data.test_leaderboard.forEach((u,i)=>{
+            const row=document.createElement('div'); row.className='winner-row';
+            const left=document.createElement('div'); left.className='winner-left';
+            const rank=document.createElement('div'); rank.className='winner-rank'; rank.textContent='T'+String(i+1);
+            const name=document.createElement('div'); name.className='winner-user'; name.textContent=u.name;
+            left.append(rank,name);
+            const count=document.createElement('div'); count.className='winner-prize'; count.style.color='#1d4ed8'; count.textContent=String(u.referrals)+' test';
+            row.append(left,count); old.append(row);
+          });
+        }else{
+          const empty=document.createElement('p'); empty.className='sub'; empty.textContent='No test entries yet. Add one from Profile → Owner Test Mode.'; old.append(empty);
+        }
+      }
     }
     const note=board.querySelector('.system-note');
     if(note) note.textContent='Weekly ranking counts referrals verified since Monday. Only Monetag-valued impressions qualify.';
