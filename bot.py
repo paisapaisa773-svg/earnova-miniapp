@@ -197,7 +197,7 @@ def user_summary(user_id):
     except Exception:
         app.logger.exception("Weekly leaderboard query failed")
         leaderboard_error = "Weekly leaderboard is temporarily unavailable"
-    return {
+    result = {
         "balance": str(Decimal(row["balance"]).quantize(Decimal("0.01"))),
         "total_earned": str(Decimal(row["total_earned"]).quantize(Decimal("0.01"))),
         "verified_ads": int(row["ads"]),
