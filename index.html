@@ -271,10 +271,9 @@ async function startAdTask(){
   }
   adIsOpening=true; button.disabled=true; button.textContent='PREPARING AD…';
   try{
-    const baseline=await apiPost('/api/me');
-    const beforeCount=baseline.verified_ads || 0;
-    window._lastVerifiedAds=beforeCount;
     const session=await apiPost('/api/ad/start');
+    const beforeCount=session.verified_ads || 0;
+    window._lastVerifiedAds=beforeCount;
     status.textContent='Opening ad…';
     const adResult=await window.show_12183521({ymid:session.ymid,requestVar:'watch_ads'});
     if(adResult?.reward_event_type!=='valued'){
