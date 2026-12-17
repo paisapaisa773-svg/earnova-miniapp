@@ -231,34 +231,52 @@ function paintAccount(data){
   if(testStatus && data.is_owner) testStatus.textContent='Test referrals: '+String(data.test_referrals || 0);
   const board=document.querySelector('#leaderboardScreen');
   if(board){
-    const old=board.querySelector('.winner-list');
-    const podium=board.querySelector('.podium');
-    if(podium) podium.hidden=true;
+    const leaders=Array.isArray(data.leaderboard)?data.leaderboard:[];
+    const rewards=[50000,30000,20000,5000,4000,3000,2000,1000,1000,1000];
+    const medals=['🥇','🥈','🥉'];
+    const podium=board.querySelector('#leaderboardPodium');
+    const old=board.querySelector('#leaderboardData');
+    if(podium){
+      podium.replaceChildren();
+      [1,0,2].forEach(index=>{
+        const u=leaders[index];
+        const card=document.createElement('div');
+        card.className='podium-card'+(index===0?' first':'');
+        const medal=document.createElement('div'); medal.className='podium-medal'; medal.textContent=medals[index];
+        const place=document.createElement('div'); place.className='podium-rank'; place.textContent=['1ST PLACE','2ND PLACE','3RD PLACE'][index];
+        const name=document.createElement('div'); name.className='podium-name'; name.textContent=u?(u.name||'Telegram user'):'No winner yet';
+        const refs=document.createElement('div'); refs.className='podium-refs'; refs.textContent=(u?Number(u.referrals||0):0).toLocaleString('en-IN')+' verified referrals';
+        const prize=document.createElement('div'); prize.className='podium-reward'; prize.textContent=rewards[index].toLocaleString('en-IN')+' coins';
+        card.append(medal,place,name,refs,prize); podium.append(card);
+      });
+    }
     if(old){
-      old.innerHTML='<div class="winner-list-title">Verified Referral Leaders</div>';
-      if(!data.leaderboard?.length){
-        old.insertAdjacentHTML('beforeend','<p class="sub">No verified referrals yet. Be the first to appear here.</p>');
+      old.replaceChildren();
+      const title=document.createElement('div'); title.className='winner-list-title'; title.textContent='Verified Referral Leaders'; old.append(title);
+      if(leaders.length<=3){
+        const empty=document.createElement('p'); empty.className='sub';
+        empty.textContent=leaders.length?'More verified referrals will appear here.':'No verified referrals yet. Be the first to appear here.';
+        old.append(empty);
       } else {
-        data.leaderboard.forEach((u,i)=>{
-          const row=document.createElement('div'); row.className='winner-row';
+        leaders.slice(3,10).forEach((u,i)=>{
+          const rank=i+4, row=document.createElement('div'); row.className='winner-row';
           const left=document.createElement('div'); left.className='winner-left';
-          const rank=document.createElement('div'); rank.className='winner-rank'; rank.textContent=String(i+1);
-          const name=document.createElement('div'); name.className='winner-user'; name.textContent=u.name;
-          left.append(rank,name);
-          const count=document.createElement('div'); count.className='winner-prize'; count.textContent=String(u.referrals)+' verified';
-          row.append(left,count); old.append(row);
+          const badge=document.createElement('div'); badge.className='winner-rank'; badge.textContent=String(rank);
+          const details=document.createElement('div');
+          const name=document.createElement('div'); name.className='winner-user'; name.textContent=u.name||'Telegram user';
+          const count=document.createElement('div'); count.className='winner-count'; count.textContent=Number(u.referrals||0).toLocaleString('en-IN')+' verified referrals';
+          details.append(name,count); left.append(badge,details);
+          const prize=document.createElement('div'); prize.className='winner-prize'; prize.textContent=rewards[rank-1].toLocaleString('en-IN')+' coins';
+          row.append(left,prize); old.append(row);
         });
       }
       if(data.is_owner){
         const previewTitle=document.createElement('div');
         previewTitle.className='winner-list-title';
         previewTitle.style.cssText='margin-top:18px;padding-top:14px;border-top:1px dashed #93c5fd;color:#1d4ed8';
-        previewTitle.textContent='OWNER TEST PREVIEW · NOT OFFICIAL';
-        old.append(previewTitle);
-        const previewNote=document.createElement('p');
-        previewNote.className='sub';
-        previewNote.textContent='Separate test ranking. It does not affect public ranks, rewards, or wallet coins.';
-        old.append(previewNote);
+        previewTitle.textContent='OWNER TEST PREVIEW · NOT OFFICIAL'; old.append(previewTitle);
+        const previewNote=document.createElement('p'); previewNote.className='sub';
+        previewNote.textContent='Separate test ranking. It does not affect public ranks, rewards, or wallet coins.'; old.append(previewNote);
         if(data.test_leaderboard?.length){
           data.test_leaderboard.forEach((u,i)=>{
             const row=document.createElement('div'); row.className='winner-row';
@@ -266,10 +284,10 @@ function paintAccount(data){
             const rank=document.createElement('div'); rank.className='winner-rank'; rank.textContent='T'+String(i+1);
             const name=document.createElement('div'); name.className='winner-user'; name.textContent=u.name;
             left.append(rank,name);
-            const count=document.createElement('div'); count.className='winner-prize'; count.style.color='#1d4ed8'; count.textContent=String(u.referrals)+' test';
+            const count=document.createElement('div'); count.className='winner-prize'; count.style.color='#1d4ed8'; count.textContent=Number(u.referrals||0).toLocaleString('en-IN')+' test';
             row.append(left,count); old.append(row);
           });
-        }else{
+        } else {
           const empty=document.createElement('p'); empty.className='sub'; empty.textContent='No test entries yet. Add one from Profile → Owner Test Mode.'; old.append(empty);
         }
       }
