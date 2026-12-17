@@ -235,8 +235,11 @@ function paintAccount(data){
       taskStatus.style.color='#15803d';
     }else if(joinState==='revoked'){
       task.style.opacity='1';
-      joinBtn.hidden=true; verifyBtn.hidden=true;
-      taskStatus.textContent='Membership removed — 1,000 coins have been deducted from your wallet. This task reward cannot be claimed again.';
+      joinBtn.hidden=false; verifyBtn.hidden=false;
+      joinBtn.disabled=false; verifyBtn.disabled=false;
+      joinBtn.textContent='📢  REJOIN CHANNEL';
+      verifyBtn.textContent='✓  VERIFY & RECLAIM REWARD';
+      taskStatus.textContent='1,000 coins were deducted because you left the channel. Rejoin the channel, then tap Verify to reclaim the task reward.';
       taskStatus.style.color='#b91c1c';
     }else if(joinState==='check_unavailable'){
       taskStatus.textContent='Membership check temporarily unavailable. Your wallet has not been changed.';
