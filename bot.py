@@ -80,7 +80,6 @@ CREATE TABLE IF NOT EXISTS referrals (
 CREATE INDEX IF NOT EXISTS idx_ad_events_user_time ON ad_events(telegram_user_id, received_at DESC);
 CREATE INDEX IF NOT EXISTS idx_wallet_transactions_user_time ON wallet_transactions(telegram_user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_referrals_inviter_status ON referrals(inviter_telegram_id, status);
-CREATE TABLE IF NOT EXISTS referral_test_events (id BIGSERIAL PRIMARY KEY, owner_telegram_id BIGINT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
 """
 
 def database_url():
@@ -178,6 +177,14 @@ def user_summary(user_id):
                  (SELECT COUNT(*) FROM referrals WHERE inviter_telegram_id=%s AND status='verified') AS referrals""",
             (user_id, user_id, user_id, user_id)
         ).fetchone()
+        referral_rows = conn.execute(
+            """SELECT COALESCE(NULLIF(u.first_name,''), NULLIF(u.username,''), 'Telegram user') AS name,
+                      r.status, to_char(r.created_at AT TIME ZONE 'UTC', 'DD Mon YYYY') AS joined_at
+               FROM referrals r JOIN app_users u ON u.telegram_user_id=r.referred_telegram_id
+               WHERE r.inviter_telegram_id=%s
+               ORDER BY r.created_at DESC LIMIT 100""",
+            (user_id,)
+        ).fetchall()
     leaderboard = []
     leaderboard_error = None
     try:
@@ -204,26 +211,11 @@ def user_summary(user_id):
         "verified_referrals": int(row["referrals"]),
         "leaderboard": leaderboard,
         "leaderboard_error": leaderboard_error,
-        "is_owner": bool(os.getenv("OWNER_TELEGRAM_ID", "").strip()) and str(user_id) == os.getenv("OWNER_TELEGRAM_ID", "").strip(),
-        "test_referrals": 0,
-        "test_leaderboard": []
+        "my_referrals": [
+            {"name": x["name"], "status": x["status"], "joined_at": x["joined_at"]}
+            for x in referral_rows
+        ]
     }
-    if result["is_owner"]:
-        with db_connect() as conn:
-            test_count = conn.execute(
-                "SELECT COUNT(*)::int AS n FROM referral_test_events WHERE owner_telegram_id=%s",
-                (user_id,)
-            ).fetchone()["n"]
-            owner = conn.execute(
-                "SELECT COALESCE(first_name, username, 'Owner') AS name FROM app_users WHERE telegram_user_id=%s",
-                (user_id,)
-            ).fetchone()
-        result["test_referrals"] = test_count
-        if test_count > 0:
-            result["test_leaderboard"] = [{
-                "name": (owner["name"] if owner else "Owner") + " (TEST)",
-                "referrals": test_count
-            }]
     return result
 
 @app.after_request
@@ -276,25 +268,6 @@ def api_me():
     except Exception:
         app.logger.exception("User sync failed")
         return jsonify(error="Could not load account"), 503
-
-@app.post("/api/owner/test-referral")
-def owner_test_referral():
-    try:
-        ensure_schema()
-        user, _ = authenticated_user()
-        owner_id = os.getenv("OWNER_TELEGRAM_ID", "").strip()
-        if not owner_id or str(user.get("id")) != owner_id:
-            return jsonify(error="Not authorized"), 403
-        with db_connect() as conn:
-            conn.execute("INSERT INTO referral_test_events(owner_telegram_id) VALUES (%s)", (int(owner_id),))
-        return jsonify(ok=True, message="Test referral added. No coins were credited.")
-    except RuntimeError:
-        return jsonify(error="Telegram authentication is not configured"), 503
-    except ValueError as exc:
-        return jsonify(error=str(exc)), 401
-    except Exception:
-        app.logger.exception("Owner test referral failed")
-        return jsonify(error="Could not add test referral"), 503
 
 @app.post("/api/ad/start")
 def api_ad_start():
