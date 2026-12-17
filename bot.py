@@ -88,8 +88,10 @@ CREATE TABLE IF NOT EXISTS task_claims (
     task_key TEXT NOT NULL,
     reward_amount NUMERIC(12,2) NOT NULL,
     claimed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    revoked_at TIMESTAMPTZ,
     UNIQUE (telegram_user_id, task_key)
 );
+ALTER TABLE task_claims ADD COLUMN IF NOT EXISTS revoked_at TIMESTAMPTZ;
 """
 
 def database_url():
@@ -377,6 +379,55 @@ def api_status():
         app.logger.exception("API status check failed")
         return jsonify(error="Backend unavailable"), 503
 
+def sync_telegram_join_task(user_id):
+    """Recheck membership for claimed users and reverse the one-time reward if they leave."""
+    with db_connect() as conn:
+        claim = conn.execute(
+            """SELECT reward_amount, revoked_at FROM task_claims
+               WHERE telegram_user_id=%s AND task_key='telegram_join_adsearning00'""",
+            (user_id,)
+        ).fetchone()
+    if not claim:
+        return {"state": "not_claimed"}
+    if claim["revoked_at"] is not None:
+        return {"state": "revoked"}
+    channel = os.getenv("TELEGRAM_TASK_CHANNEL", "@adsearning00").strip()
+    try:
+        membership = telegram_api("getChatMember", {"chat_id": channel, "user_id": user_id})
+    except Exception:
+        app.logger.exception("Could not recheck Telegram channel membership")
+        return {"state": "check_unavailable"}
+    if not membership.get("ok"):
+        app.logger.warning("Telegram membership recheck failed: %s", membership.get("description", "unknown"))
+        return {"state": "check_unavailable"}
+    member = membership.get("result") or {}
+    status = member.get("status")
+    is_member = status in ("creator", "administrator", "member") or (
+        status == "restricted" and bool(member.get("is_member"))
+    )
+    if is_member:
+        return {"state": "completed"}
+    reward = Decimal(claim["reward_amount"])
+    with db_connect() as conn:
+        updated = conn.execute(
+            """UPDATE task_claims SET revoked_at=NOW()
+               WHERE telegram_user_id=%s AND task_key='telegram_join_adsearning00'
+                 AND revoked_at IS NULL RETURNING reward_amount""",
+            (user_id,)
+        ).fetchone()
+        if updated:
+            conn.execute(
+                """INSERT INTO wallet_transactions
+                   (telegram_user_id,amount,transaction_type,reference_id,note)
+                   VALUES (%s,%s,'task_reward_reversal',%s,
+                           'Telegram channel membership removed; task reward reversed')
+                   ON CONFLICT (reference_id) DO NOTHING""",
+                (user_id, -Decimal(updated["reward_amount"]),
+                 "task:telegram_join_adsearning00:reversal:" + str(user_id))
+            )
+    return {"state": "revoked"}
+
+
 @app.post("/api/me")
 def api_me():
     try:
@@ -384,9 +435,11 @@ def api_me():
         user, start_param = authenticated_user()
         registration = register_user(user, start_param)
         user_id = registration["user_id"]
+        join_task = sync_telegram_join_task(user_id)
         return jsonify(ok=True, user={"id": user_id, "first_name": user.get("first_name", ""),
                                       "username": user.get("username", "")},
                        referral_joined=registration["referral_created"],
+                       telegram_join_task=join_task,
                        **user_summary(user_id))
     except RuntimeError:
         return jsonify(error="Telegram authentication setup is incomplete"), 503
