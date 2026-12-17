@@ -428,6 +428,58 @@ def sync_telegram_join_task(user_id):
     return {"state": "revoked"}
 
 
+
+@app.get("/admin")
+def admin_page():
+    return send_from_directory(Path(__file__).parent, "admin.html")
+
+
+@app.post("/api/admin/summary")
+def api_admin_summary():
+    try:
+        ensure_schema()
+        user, _ = authenticated_user()
+        configured_admin = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
+        if not configured_admin:
+            return jsonify(error="Admin access is not configured"), 503
+        if str(user.get("id", "")) != configured_admin:
+            return jsonify(error="Not authorized"), 403
+        with db_connect() as conn:
+            total_users = conn.execute("SELECT COUNT(*)::int AS n FROM app_users").fetchone()["n"]
+            rows = conn.execute(
+                """SELECT u.telegram_user_id,
+                          COALESCE(NULLIF(u.first_name,''), NULLIF(u.username,''), 'Telegram user') AS name,
+                          COALESCE(w.total_earned,0) AS total_earned,
+                          COALESCE(r.referrals,0)::int AS referrals
+                   FROM app_users u
+                   LEFT JOIN (
+                       SELECT telegram_user_id, SUM(amount) AS total_earned
+                       FROM wallet_transactions
+                       WHERE amount > 0
+                       GROUP BY telegram_user_id
+                   ) w ON w.telegram_user_id=u.telegram_user_id
+                   LEFT JOIN (
+                       SELECT inviter_telegram_id, COUNT(*) AS referrals
+                       FROM referrals
+                       WHERE status='verified'
+                       GROUP BY inviter_telegram_id
+                   ) r ON r.inviter_telegram_id=u.telegram_user_id
+                   ORDER BY u.created_at DESC"""
+            ).fetchall()
+        return jsonify(ok=True, total_users=total_users, users=[
+            {"id": int(row["telegram_user_id"]), "name": row["name"],
+             "earning": str(Decimal(row["total_earned"]).quantize(Decimal("0.01"))),
+             "referrals": int(row["referrals"])}
+            for row in rows
+        ])
+    except RuntimeError:
+        return jsonify(error="Telegram authentication setup is incomplete"), 503
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 401
+    except Exception:
+        app.logger.exception("Admin summary request failed")
+        return jsonify(error="Could not load admin data"), 503
+
 @app.post("/api/me")
 def api_me():
     try:
