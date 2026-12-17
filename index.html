@@ -79,7 +79,6 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 <main>
 <header>
  <div class="brand"><div class="logo">🪙</div><span>EARNING Money</span></div>
- <div style="display:flex;align-items:center;gap:7px"><a id="adminLink" href="/admin" hidden style="text-decoration:none;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:20px;padding:8px 10px;font-size:11px;font-weight:800">Admin</a><div class="profile" id="profile">👤 User</div></div>
 </header>
 <section id="homePage">
  <section class="wallet">
@@ -188,7 +187,6 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 <script>
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u){
- if(String(u.id)==='7691713278'){const a=document.getElementById('adminLink');if(a)a.hidden=false;}
  document.getElementById('profile').textContent='👤 '+(u.first_name||'User');
  const n=document.getElementById('accountName');if(n)n.textContent=u.first_name||'Telegram user';
  const id=document.getElementById('accountId');if(id)id.textContent=String(u.id||'—');
