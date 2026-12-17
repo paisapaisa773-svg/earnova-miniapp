@@ -1,56 +1,83 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff"><title>EARNOVA Admin</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10182b">
+<title>EARNOVA • Control Room</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:light;--blue:#2563eb;--bg:#f7f9fc;--line:#e2e8f0;--muted:#64748b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172033;font-family:Inter,system-ui,Arial,sans-serif}
-main{max-width:760px;margin:auto;padding:22px 16px 40px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
-h1{font-size:23px;margin:0}p{color:var(--muted);font-size:12px;margin:6px 0 0}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;margin-bottom:14px}
-.label{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.7px}
-.value{font-size:30px;font-weight:850;color:var(--blue);margin-top:7px}
-.table-wrap{overflow:auto}.table-title{font-weight:800;font-size:14px;margin-bottom:10px}
-table{width:100%;border-collapse:collapse;min-width:420px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #eef2f7;font-size:12px}
-th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px}
-td:nth-child(3),td:nth-child(4){font-weight:750;white-space:nowrap}
-#status{padding:13px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--muted)}
-button{border:0;border-radius:10px;background:var(--blue);color:white;padding:11px 14px;font-weight:750}
-</style></head>
-<body><main>
-<header><div><h1>🛡️ Admin Panel</h1><p>EARNOVA · Owner access only</p></div><button onclick="loadAdmin()">Refresh</button></header>
-<div id="status">Checking admin access…</div>
-<section id="content" hidden>
- <div class="card"><div class="label">Total Users</div><div class="value" id="totalUsers">—</div></div>
- <div class="card table-wrap"><div class="table-title">User Earnings & Referrals</div>
-  <table><thead><tr><th>User</th><th>Telegram ID</th><th>Earning</th><th>Referrals</th></tr></thead><tbody id="users"></tbody></table>
- </div>
-</section>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121e33;--panel2:#172640;--line:#263754;--blue:#4f8cff;--cyan:#45d6e8;--muted:#91a2bd;--white:#f4f7ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 90% -10%,#1d3d70 0,transparent 38%),var(--bg);color:var(--white);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;min-height:100vh}
+main{width:min(900px,100%);margin:auto;padding:calc(22px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#3478ff,#36d5e6);display:grid;place-items:center;font-size:23px;box-shadow:0 8px 25px #2677ff44}
+.eyebrow{font-size:10px;letter-spacing:2px;color:var(--cyan);font-weight:850}.brand h1{font-size:21px;letter-spacing:.3px;margin:3px 0 0}.sub{color:var(--muted);font-size:12px;margin-top:4px}
+.refresh{border:1px solid #35517a;background:#1a2c49;color:#eaf2ff;border-radius:12px;padding:11px 13px;font-weight:800;font-size:12px;display:flex;align-items:center;gap:7px}
+.banner{border:1px solid #2b4770;background:linear-gradient(110deg,#142d52,#16283e 70%);border-radius:18px;padding:16px 17px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.banner strong{font-size:14px}.banner small{display:block;color:#a9bddb;font-size:11px;margin-top:5px}.live{white-space:nowrap;border:1px solid #2e806f;background:#123d3b;color:#74ead0;border-radius:30px;padding:7px 10px;font-size:10px;font-weight:850;letter-spacing:.6px}
+.stat{background:linear-gradient(145deg,#172944,#111d31);border:1px solid #2a3e5c;border-radius:20px;padding:19px;margin-bottom:16px;position:relative;overflow:hidden}
+.stat:after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;right:-35px;top:-55px;background:#3b82f622}
+.statlabel{color:#a9bad4;font-size:11px;text-transform:uppercase;letter-spacing:1.2px;font-weight:800}.statvalue{font-size:39px;line-height:1.15;font-weight:900;margin-top:10px;letter-spacing:-1px}.statfoot{font-size:11px;color:#8fa4c2;margin-top:7px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:23px 2px 12px;gap:10px}.sectionhead h2{font-size:15px;margin:0}.count{font-size:10px;color:#a9bddb;background:#1a2a43;border:1px solid #2b405e;padding:6px 9px;border-radius:20px}
+.tablebox{background:#111d30;border:1px solid #293c59;border-radius:18px;overflow:hidden}
+.tabletop{padding:15px 16px;border-bottom:1px solid #263852;display:flex;justify-content:space-between;align-items:center}.tabletop strong{font-size:13px}.tabletop span{font-size:10px;color:var(--muted)}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}th{text-align:left;padding:12px 14px;color:#8fa4c2;font-size:9px;text-transform:uppercase;letter-spacing:1px;background:#14233a}td{padding:14px;border-top:1px solid #22334d;font-size:12px;color:#e4ecfa}td:nth-child(3),td:nth-child(4){font-weight:800;white-space:nowrap}.usercell{display:flex;align-items:center;gap:9px;font-weight:750}.avatar{width:29px;height:29px;border-radius:10px;background:#263f65;color:#9ed8ff;display:grid;place-items:center;font-size:12px;font-weight:900}.coins{color:#68dfd2}.refpill{display:inline-block;background:#1d3552;color:#9dc8ff;padding:5px 9px;border-radius:20px;font-weight:850}
+#status{border:1px solid #344966;background:#14233a;color:#b9c9e1;border-radius:13px;padding:12px 14px;font-size:12px;margin-bottom:14px}
+.empty{padding:24px;text-align:center;color:#91a2bd;font-size:12px}
+@media(min-width:650px){main{padding-left:24px;padding-right:24px}.stat{padding:23px}.statvalue{font-size:46px}}
+</style>
+</head>
+<body>
+<main>
+ <header class="top">
+  <div class="brand"><div class="mark">⚡</div><div><div class="eyebrow">EARNOVA • OWNER</div><h1>Control Room</h1><div class="sub">Platform overview & member activity</div></div></div>
+  <button class="refresh" onclick="loadAdmin()"><span>↻</span> Refresh</button>
+ </header>
+ <div class="banner"><div><strong>Administrator Dashboard</strong><small>Private workspace · Secure Telegram verification</small></div><span class="live">● OWNER AREA</span></div>
+ <div id="status">Verifying Telegram session…</div>
+ <section id="content" hidden>
+  <div class="stat"><div class="statlabel">Total registered users</div><div class="statvalue" id="totalUsers">—</div><div class="statfoot">All users registered on EARNOVA</div></div>
+  <div class="sectionhead"><h2>Member directory</h2><span class="count" id="memberCount">0 MEMBERS</span></div>
+  <div class="tablebox">
+   <div class="tabletop"><strong>User earnings & referrals</strong><span>LIVE DATA</span></div>
+   <div class="tablewrap"><table><thead><tr><th>Member</th><th>Telegram ID</th><th>Wallet earning</th><th>Referrals</th></tr></thead><tbody id="users"></tbody></table></div>
+   <div class="empty" id="empty" hidden>No member records found.</div>
+  </div>
+ </section>
 </main>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();}
 async function loadAdmin(){
  const status=document.getElementById('status'),content=document.getElementById('content');
- status.textContent='Loading admin data…';content.hidden=true;
+ status.textContent='Connecting securely to EARNOVA…';content.hidden=true;
  const initData=window.Telegram?.WebApp?.initData||'';
- if(!initData){status.textContent='Please open Admin Panel from inside the Telegram Mini App.';return;}
+ if(!initData){status.textContent='Open this page from the Telegram Mini App to verify owner access.';return;}
  try{
   const response=await fetch('/api/admin/summary',{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:'{}'});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'Access denied');
+  if(!response.ok)throw new Error(data.error||'Admin access could not be verified.');
+  const users=Array.isArray(data.users)?data.users:[];
   document.getElementById('totalUsers').textContent=Number(data.total_users||0).toLocaleString('en-IN');
+  document.getElementById('memberCount').textContent=users.length.toLocaleString('en-IN')+' MEMBERS';
   const tbody=document.getElementById('users');tbody.replaceChildren();
-  (data.users||[]).forEach(user=>{
+  users.forEach(user=>{
    const tr=document.createElement('tr');
-   [user.name,String(user.id),Number(user.earning||0).toLocaleString('en-IN')+' coins',Number(user.referrals||0).toLocaleString('en-IN')].forEach(value=>{
-    const td=document.createElement('td');td.textContent=value;tr.append(td);
+   const name=String(user.name||'Telegram user');
+   const first=document.createElement('td');first.innerHTML='<div class="usercell"><span class="avatar"></span><span></span></div>';
+   first.querySelector('.avatar').textContent=(name.trim()[0]||'U').toUpperCase();first.querySelectorAll('span')[1].textContent=name;tr.append(first);
+   [String(user.id),Number(user.earning||0).toLocaleString('en-IN')+' coins',Number(user.referrals||0).toLocaleString('en-IN')].forEach((value,index)=>{
+    const td=document.createElement('td');td.textContent=value;
+    if(index===1)td.className='coins';if(index===2){const pill=document.createElement('span');pill.className='refpill';pill.textContent=value;td.replaceChildren(pill);}tr.append(td);
    });tbody.append(tr);
   });
-  status.textContent='Admin access verified.';content.hidden=false;
+  document.getElementById('empty').hidden=users.length!==0;
+  status.textContent='✓ Owner access verified · Data loaded successfully.';
+  content.hidden=false;
  }catch(error){status.textContent=error.message||'Could not load admin data.';}
 }
 loadAdmin();
-</script></body></html>
+</script>
+</body>
+</html>
