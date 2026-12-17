@@ -303,7 +303,7 @@ def user_summary(user_id):
         ).fetchone()
         referral_rows = conn.execute(
             """SELECT COALESCE(NULLIF(u.first_name,''), NULLIF(u.username,''), 'Telegram user') AS name,
-                      r.status, to_char(r.created_at AT TIME ZONE 'UTC', 'DD Mon YYYY') AS joined_at
+                      r.status, to_char(r.created_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY · HH12:MI AM') AS joined_at
                FROM referrals r JOIN app_users u ON u.telegram_user_id=r.referred_telegram_id
                WHERE r.inviter_telegram_id=%s
                ORDER BY r.created_at DESC LIMIT 100""",
