@@ -129,7 +129,7 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
    <p>Live ranking of verified referrals this week.</p>
    <div class="leaderboard-time">WEEKLY · MONDAY RESET</div>
   </div>
-  <div class="podium">
+  <div class="podium" id="leaderboardPodium">
    <div class="podium-card"><div class="podium-medal">🥈</div><div class="podium-rank">2ND PLACE</div><div class="podium-name">Rank 2</div><div class="podium-refs">— referrals</div><div class="podium-reward">30,000 coins</div></div>
    <div class="podium-card first"><div class="podium-medal">🥇</div><div class="podium-rank">1ST PLACE</div><div class="podium-name">Rank 1</div><div class="podium-refs">— referrals</div><div class="podium-reward">50,000 coins</div></div>
    <div class="podium-card"><div class="podium-medal">🥉</div><div class="podium-rank">3RD PLACE</div><div class="podium-name">Rank 3</div><div class="podium-refs">— referrals</div><div class="podium-reward">20,000 coins</div></div>
@@ -138,7 +138,7 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
    <div class="winner-list-title">This Week’s Verified Leaders</div>
    <div class="winner-row"><div class="winner-left"><div class="winner-rank">4</div><div><div class="winner-user">Rank 4</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">5,000 coins</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">5</div><div><div class="winner-user">Rank 5</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">4,000 coins</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">6</div><div><div class="winner-user">Rank 6</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">3,000 coins</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">7</div><div><div class="winner-user">Rank 7</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">2,000 coins</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">8</div><div><div class="winner-user">Rank 8</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">1,000 coins</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">9</div><div><div class="winner-user">Rank 9</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">1,000 coins</div></div><div class="winner-row"><div class="winner-left"><div class="winner-rank">10</div><div><div class="winner-user">Rank 10</div><div class="winner-count">— referrals</div></div></div><div class="winner-prize">1,000 coins</div></div>
   </div>
-  <div class="my-referrals"><strong>Your Weekly Referrals</strong><div class="count">—</div><div class="ad-note">Your verified referral count will appear here.</div></div>
+  <div class="my-referrals"><strong>Your Weekly Referrals</strong><div class="count" id="weeklyMyReferralsCount">0</div><div class="ad-note">Your verified referrals this week.</div></div>
   <p class="system-note">Weekly ranking is based on verified referrals. Referral wallet bonuses are separate from weekly contest prizes.</p>
  </section>
  <section id="basicOtherScreen" hidden>
@@ -187,7 +187,8 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 <script>
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u){
- document.getElementById('profile').textContent='👤 '+(u.first_name||'User');
+ const profileButton=document.querySelector('.profile');
+ if(profileButton)profileButton.textContent='👤 '+(u.first_name||'User');
  const n=document.getElementById('accountName');if(n)n.textContent=u.first_name||'Telegram user';
  const id=document.getElementById('accountId');if(id)id.textContent=String(u.id||'—');
 }}
@@ -244,7 +245,7 @@ function paintAccount(data){
   const balance=document.querySelector('.balance');
   if(balance) balance.textContent=money(data.balance);
   const stats=document.querySelectorAll('.stat strong');
-  if(stats[0]) stats[0].textContent=String(data.verified_ads || 0);
+  if(stats[0]) stats[0].textContent=String(data.tasks_completed ?? data.verified_ads ?? 0);
   if(stats[1]) stats[1].textContent=money(data.total_earned);
   const profile=document.getElementById('profile');
   if(profile && data.user) profile.textContent='👤 '+(data.user.first_name || 'User');
@@ -279,6 +280,8 @@ function paintAccount(data){
       });
     }
   }
+  const weeklyMine=document.getElementById('weeklyMyReferralsCount');
+  if(weeklyMine)weeklyMine.textContent=String(data.weekly_verified_referrals||0);
   const board=document.querySelector('#leaderboardScreen');
   if(board){
     const leaders=Array.isArray(data.leaderboard)?data.leaderboard:[];
