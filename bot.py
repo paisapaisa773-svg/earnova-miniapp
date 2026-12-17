@@ -1,5 +1,7 @@
 import os
 import json
+import urllib.request
+import urllib.error
 import hmac
 import hashlib
 import logging
@@ -141,8 +143,31 @@ def authenticated_user():
     raw = request.headers.get("X-Telegram-Init-Data", "")
     return validate_init_data(raw)
 
+def send_telegram_message(chat_id, message):
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token:
+        app.logger.warning("Telegram notification skipped: bot token is not configured")
+        return False
+    payload = json.dumps({"chat_id": int(chat_id), "text": message}).encode("utf-8")
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=6) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        if not result.get("ok"):
+            app.logger.warning("Telegram notification was not accepted: %s", result.get("description", "unknown error"))
+        return bool(result.get("ok"))
+    except Exception:
+        app.logger.exception("Could not send Telegram referral notification")
+        return False
+
 def register_user(user, start_param=""):
     user_id = int(user["id"])
+    referral = None
     with db_connect() as conn:
         conn.execute(
             """INSERT INTO app_users(telegram_user_id, username, first_name, last_name, last_seen_at)
@@ -156,16 +181,18 @@ def register_user(user, start_param=""):
             try:
                 inviter_id = int(start_param[4:])
                 if inviter_id > 0 and inviter_id != user_id:
-                    conn.execute(
+                    referral = conn.execute(
                         """INSERT INTO referrals(inviter_telegram_id,referred_telegram_id)
                            SELECT %s,%s WHERE EXISTS
                            (SELECT 1 FROM app_users WHERE telegram_user_id=%s)
-                           ON CONFLICT (referred_telegram_id) DO NOTHING""",
+                           ON CONFLICT (referred_telegram_id) DO NOTHING
+                           RETURNING inviter_telegram_id""",
                         (inviter_id, user_id, inviter_id)
-                    )
+                    ).fetchone()
             except ValueError:
                 pass
-    return user_id
+    return {"user_id": user_id, "referral_created": bool(referral),
+            "inviter_id": int(referral["inviter_telegram_id"]) if referral else None}
 
 def user_summary(user_id):
     with db_connect() as conn:
@@ -257,9 +284,21 @@ def api_me():
     try:
         ensure_schema()
         user, start_param = authenticated_user()
-        user_id = register_user(user, start_param)
+        registration = register_user(user, start_param)
+        user_id = registration["user_id"]
+        if registration["referral_created"]:
+            referred_name = (user.get("first_name") or user.get("username") or "New User").strip()
+            send_telegram_message(
+                registration["inviter_id"],
+                "🎉 New User Joined!\n\n"
+                "आपकी Referral Link से एक नया यूज़र EARNOVA में Join हुआ है। ❤️\n\n"
+                f"👤 User: {referred_name}\n"
+                f"🆔 Telegram ID: {user_id}\n"
+                "🎁 Referral Status: Joined"
+            )
         return jsonify(ok=True, user={"id": user_id, "first_name": user.get("first_name", ""),
                                       "username": user.get("username", "")},
+                       referral_joined=registration["referral_created"],
                        **user_summary(user_id))
     except RuntimeError:
         return jsonify(error="Telegram authentication setup is incomplete"), 503
@@ -274,7 +313,7 @@ def api_ad_start():
     try:
         ensure_schema()
         user, start_param = authenticated_user()
-        user_id = register_user(user, start_param)
+        user_id = register_user(user, start_param)["user_id"]
         ymid = uuid.uuid4().hex
         with db_connect() as conn:
             count = conn.execute(
