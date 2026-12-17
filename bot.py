@@ -580,6 +580,38 @@ def api_me():
         user, start_param = authenticated_user()
         registration = register_user(user, start_param)
         user_id = registration["user_id"]
+        if start_param.startswith("ref_"):
+            if registration["referral_created"]:
+                inviter_id = registration["inviter_id"]
+                referred_name = (user.get("first_name") or user.get("username") or "New User").strip()
+                send_telegram_message(
+                    user_id,
+                    "🎉 Welcome to EARNOVA! ❤️\\n\\nआपको एक दोस्त ने Refer किया है।\\n🚀 Mini App खोलें और अपनी Earning शुरू करें।"
+                )
+                send_telegram_message(
+                    inviter_id,
+                    "🎉 New User Joined!\\n\\nआपकी Referral Link से एक नया यूज़र EARNOVA में Join हुआ है। ❤️\\n\\n"
+                    f"👤 User: {referred_name}\\n🆔 Telegram ID: {user_id}\\n🎁 Referral Status: Joined"
+                )
+            elif not registration["is_new_user"]:
+                try:
+                    inviter_id = int(start_param[4:])
+                except ValueError:
+                    inviter_id = 0
+                if inviter_id > 0 and inviter_id != user_id:
+                    with db_connect() as conn:
+                        inviter_exists = conn.execute(
+                            "SELECT 1 FROM app_users WHERE telegram_user_id=%s",
+                            (inviter_id,)
+                        ).fetchone()
+                    if inviter_exists:
+                        already_message = (
+                            "⚠️ User Already Registered!\\n\\n"
+                            "यह Telegram user पहले से EARNOVA इस्तेमाल कर रहा है।\\n"
+                            "इस referral को नया referral नहीं गिना जाएगा।"
+                        )
+                        send_telegram_message(user_id, already_message)
+                        send_telegram_message(inviter_id, already_message)
         join_task = sync_telegram_join_task(user_id)
         return jsonify(ok=True, user={"id": user_id, "first_name": user.get("first_name", ""),
                                       "username": user.get("username", "")},
