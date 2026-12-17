@@ -50,6 +50,19 @@ CREATE TABLE IF NOT EXISTS wallet_transactions (
     note TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE TABLE IF NOT EXISTS app_migrations (
+    migration_key TEXT PRIMARY KEY,
+    applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+WITH first_coin_migration AS (
+    INSERT INTO app_migrations(migration_key)
+    VALUES ('wallet_amounts_to_coins_v1')
+    ON CONFLICT DO NOTHING
+    RETURNING migration_key
+)
+UPDATE wallet_transactions
+SET amount = amount * 100
+WHERE EXISTS (SELECT 1 FROM first_coin_migration);
 CREATE TABLE IF NOT EXISTS user_ad_counters (
     telegram_user_id BIGINT PRIMARY KEY REFERENCES app_users(telegram_user_id),
     verified_ad_count INTEGER NOT NULL DEFAULT 0 CHECK (verified_ad_count >= 0),
@@ -324,7 +337,9 @@ def monetag_postback():
             share = Decimal(os.getenv("REVENUE_SHARE", "0.50"))
             if not fx.is_finite() or fx <= 0 or not share.is_finite() or share < 0 or share > 1:
                 raise ValueError("Invalid reward configuration")
-            reward = (estimated * fx * share).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
+            # Fixed coin reward: 300 coins for each Monetag-valued impression.
+            # The postback remains the sole credit trigger; browser close/clicks never pay.
+            reward = Decimal("300.00")
             conn.execute(
                 """UPDATE ad_events SET status='verified',event_type=%s,zone_id=%s,
                    estimated_price=%s,reward_amount=%s,verified_at=NOW(),provider_event_id=%s
@@ -356,14 +371,14 @@ def monetag_postback():
                 conn.execute(
                     """INSERT INTO wallet_transactions
                        (telegram_user_id,amount,transaction_type,reference_id,note)
-                       VALUES (%s,5,'referral_reward',%s,'Verified referral reward')
+                       VALUES (%s,500,'referral_reward',%s,'Verified referral reward in coins')
                        ON CONFLICT (reference_id) DO NOTHING""",
                     (inviter_id, "referral:" + str(referred_id) + ":inviter")
                 )
                 conn.execute(
                     """INSERT INTO wallet_transactions
                        (telegram_user_id,amount,transaction_type,reference_id,note)
-                       VALUES (%s,5,'referral_reward',%s,'New user verified referral reward')
+                       VALUES (%s,500,'referral_reward',%s,'New user verified referral reward in coins')
                        ON CONFLICT (reference_id) DO NOTHING""",
                     (referred_id, "referral:" + str(referred_id) + ":referred")
                 )
@@ -376,7 +391,7 @@ def monetag_postback():
                     conn.execute(
                         """INSERT INTO wallet_transactions
                            (telegram_user_id,amount,transaction_type,reference_id,note)
-                           VALUES (%s,100,'referral_milestone',%s,'10 verified referrals milestone')
+                           VALUES (%s,10000,'referral_milestone',%s,'10 verified referrals milestone in coins')
                            ON CONFLICT (reference_id) DO NOTHING""",
                         (inviter_id, "referral_milestone:" + str(inviter_id) + ":10")
                     )
