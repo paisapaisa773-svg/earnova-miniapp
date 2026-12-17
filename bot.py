@@ -285,7 +285,7 @@ def user_summary(user_id):
                   (SELECT COUNT(*) FROM task_claims WHERE telegram_user_id=%s AND revoked_at IS NULL))::int AS tasks_completed,
                  (SELECT COUNT(*) FROM referrals WHERE inviter_telegram_id=%s AND status='verified'
                     AND verified_at >= date_trunc('week', NOW()))::int AS weekly_verified_referrals""",
-            (user_id, user_id, user_id, user_id, user_id, user_id)
+            (user_id, user_id, user_id, user_id, user_id, user_id, user_id)
         ).fetchone()
         referral_rows = conn.execute(
             """SELECT COALESCE(NULLIF(u.first_name,''), NULLIF(u.username,''), 'Telegram user') AS name,
