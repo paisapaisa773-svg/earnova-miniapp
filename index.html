@@ -164,7 +164,10 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
    <div class="ad-task">
     <div class="ad-task-top"><div class="ad-task-icon">👥</div><div class="ad-task-copy"><strong>Refer & Earn</strong><p>Share your personal Mini App referral link.</p></div></div>
     <div class="ad-note" style="margin-top:12px">• You get 500 coins when your invited friend completes their first verified ad.<br>• Your friend also gets 500 coins after that same verification.<br>• At 10 verified referrals, you get an additional 10,000 coins milestone bonus.<br>• Self-referrals and duplicate accounts do not qualify.</div>
-    <button class="ad-watch" type="button" onclick="shareEarnovaReferral()">INVITE FRIENDS</button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+     <button class="ad-watch" type="button" style="flex:1;min-width:140px;margin:0" onclick="copyEarnovaReferral()">📋 COPY LINK</button>
+     <button class="ad-watch" type="button" style="flex:1;min-width:140px;margin:0" onclick="shareEarnovaReferral()">👥 INVITE FRIENDS</button>
+    </div>
     <div class="my-referrals" style="margin-top:14px">
      <strong>👥 My Referrals</strong>
      <div class="count" id="myReferralCount">0</div>
@@ -414,6 +417,29 @@ function updateWithdrawCountdown(){
  if(ms<=0){el.textContent='The scheduled opening date has arrived. Withdrawal activation still requires administrator and payment verification.';return;}
  const days=Math.floor(ms/86400000),hours=Math.floor((ms%86400000)/3600000);
  el.textContent='Opens in '+days+' days and '+hours+' hours. Coin redemption is currently closed.';
+}
+async function copyEarnovaReferral(){
+ const id=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+ const status=document.getElementById('referralStatus');
+ if(!id){if(status)status.textContent='Open Earnova inside Telegram to get your referral link.';return;}
+ const link='https://t.me/Earn0vaRewardBot?startapp=ref_'+id;
+ try{
+  if(navigator.clipboard?.writeText){
+   await navigator.clipboard.writeText(link);
+  }else{
+   const field=document.createElement('textarea');
+   field.value=link;field.setAttribute('readonly','');
+   field.style.position='fixed';field.style.opacity='0';
+   document.body.appendChild(field);field.select();
+   const copied=document.execCommand('copy');field.remove();
+   if(!copied)throw new Error('Clipboard unavailable');
+  }
+  if(status)status.textContent='✅ Referral link copied! Share it with your friends.';
+  const btn=document.querySelector('button[onclick="copyEarnovaReferral()"]');
+  if(btn){const previous=btn.textContent;btn.textContent='✓ COPIED!';setTimeout(()=>{btn.textContent=previous;},1800);}
+ }catch(e){
+  if(status)status.textContent='Could not copy automatically. Please use Invite Friends to share your link.';
+ }
 }
 function shareEarnovaReferral(){
  const id=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
