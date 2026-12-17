@@ -259,13 +259,13 @@ def register_user(user, start_param=""):
             try:
                 inviter_id = int(start_param[4:])
                 if inviter_id > 0 and inviter_id != user_id:
-                    # Telegram can initialize the Mini App before start_param is
-                    # available to the first /api/me call. Permit a short attribution
-                    # retry only for accounts created in the last 10 minutes.
+                    # Telegram may deliver start_param after the first Mini App
+                    # initialization. Allow late attribution for a newly-created account
+                    # for 24 hours, but never attach an older existing account.
                     recent_new_account = conn.execute(
                         """SELECT 1 FROM app_users
                            WHERE telegram_user_id=%s
-                             AND created_at >= NOW() - INTERVAL '10 minutes'""",
+                             AND created_at >= NOW() - INTERVAL '24 hours'""",
                         (user_id,)
                     ).fetchone()
                     existing_referral = conn.execute(
