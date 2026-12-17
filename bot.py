@@ -280,8 +280,12 @@ def user_summary(user_id):
                  COALESCE((SELECT SUM(amount) FROM wallet_transactions WHERE telegram_user_id=%s),0) AS balance,
                  COALESCE((SELECT SUM(amount) FROM wallet_transactions WHERE telegram_user_id=%s AND amount>0),0) AS total_earned,
                  COALESCE((SELECT verified_ad_count FROM user_ad_counters WHERE telegram_user_id=%s),0) AS ads,
-                 (SELECT COUNT(*) FROM referrals WHERE inviter_telegram_id=%s AND status='verified') AS referrals""",
-            (user_id, user_id, user_id, user_id)
+                 (SELECT COUNT(*) FROM referrals WHERE inviter_telegram_id=%s AND status='verified') AS referrals,
+                 ((SELECT COUNT(*) FROM ad_events WHERE telegram_user_id=%s AND status='verified') +
+                  (SELECT COUNT(*) FROM task_claims WHERE telegram_user_id=%s AND revoked_at IS NULL))::int AS tasks_completed,
+                 (SELECT COUNT(*) FROM referrals WHERE inviter_telegram_id=%s AND status='verified'
+                    AND verified_at >= date_trunc('week', NOW()))::int AS weekly_verified_referrals""",
+            (user_id, user_id, user_id, user_id, user_id, user_id)
         ).fetchone()
         referral_rows = conn.execute(
             """SELECT COALESCE(NULLIF(u.first_name,''), NULLIF(u.username,''), 'Telegram user') AS name,
@@ -314,7 +318,9 @@ def user_summary(user_id):
         "balance": str(Decimal(row["balance"]).quantize(Decimal("0.01"))),
         "total_earned": str(Decimal(row["total_earned"]).quantize(Decimal("0.01"))),
         "verified_ads": int(row["ads"]),
+        "tasks_completed": int(row["tasks_completed"]),
         "verified_referrals": int(row["referrals"]),
+        "weekly_verified_referrals": int(row["weekly_verified_referrals"]),
         "leaderboard": leaderboard,
         "leaderboard_error": leaderboard_error,
         "my_referrals": [
