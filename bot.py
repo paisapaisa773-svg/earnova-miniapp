@@ -366,13 +366,28 @@ def user_summary(user_id):
             (user_id, user_id, user_id, user_id, user_id, user_id, user_id)
         ).fetchone()
         referral_rows = conn.execute(
-            """SELECT COALESCE(NULLIF(u.first_name,''), NULLIF(u.username,''), 'Telegram user') AS name,
-                      r.status, to_char(r.created_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY · HH12:MI AM') AS joined_at
+            """SELECT r.referred_telegram_id,
+                      COALESCE(NULLIF(u.first_name,''), NULLIF(u.username,''), 'Telegram user') AS name,
+                      r.status,
+                      to_char(r.created_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY · HH12:MI AM') AS joined_at,
+                      (SELECT COUNT(*)::int FROM ad_events e
+                       WHERE e.telegram_user_id=r.referred_telegram_id AND e.status='verified') AS verified_ads
                FROM referrals r JOIN app_users u ON u.telegram_user_id=r.referred_telegram_id
                WHERE r.inviter_telegram_id=%s
                ORDER BY r.created_at DESC LIMIT 100""",
             (user_id,)
         ).fetchall()
+        incoming_referral = conn.execute(
+            """SELECT r.status,
+                      COALESCE(NULLIF(u.first_name,''), NULLIF(u.username,''), 'Friend') AS inviter_name,
+                      (SELECT COUNT(*)::int FROM ad_events e
+                       WHERE e.telegram_user_id=%s AND e.status='verified') AS verified_ads,
+                      EXISTS(SELECT 1 FROM wallet_transactions wt
+                             WHERE wt.reference_id=%s) AS reward_credited
+               FROM referrals r JOIN app_users u ON u.telegram_user_id=r.inviter_telegram_id
+               WHERE r.referred_telegram_id=%s LIMIT 1""",
+            (user_id, "referral:" + str(user_id) + ":referred", user_id)
+        ).fetchone()
     leaderboard = []
     leaderboard_error = None
     try:
@@ -468,9 +483,16 @@ def user_summary(user_id):
         "transaction_history": transaction_history,
         "leaderboard_error": leaderboard_error,
         "my_referrals": [
-            {"name": x["name"], "status": x["status"], "joined_at": x["joined_at"]}
+            {"name": x["name"], "status": x["status"], "joined_at": x["joined_at"],
+             "verified_ads": int(x["verified_ads"] or 0)}
             for x in referral_rows
-        ]
+        ],
+        "incoming_referral": ({
+            "status": incoming_referral["status"],
+            "inviter_name": incoming_referral["inviter_name"],
+            "verified_ads": int(incoming_referral["verified_ads"] or 0),
+            "reward_credited": bool(incoming_referral["reward_credited"])
+        } if incoming_referral else None)
     }
     return result
 
@@ -621,6 +643,70 @@ def admin_telegram_webhook():
                 bot_token=os.getenv("ADMIN_BOT_TOKEN", "").strip()
             )
         return jsonify(ok=True)
+
+    if chat.get("type") == "private" and user.get("id") and str(user.get("id")) == os.getenv("ADMIN_TELEGRAM_ID", "7691713278"):
+        command = text_value.split()[0].split("@")[0] if text_value else ""
+        admin_token = os.getenv("ADMIN_BOT_TOKEN", "").strip()
+        if command == "/referrals":
+            try:
+                with db_connect() as conn:
+                    pending = conn.execute(
+                        """SELECT r.referred_telegram_id,r.inviter_telegram_id,
+                                  COALESCE(NULLIF(ru.first_name,''),NULLIF(ru.username,''),'New user') AS referred_name,
+                                  (SELECT COUNT(*)::int FROM ad_events e
+                                   WHERE e.telegram_user_id=r.referred_telegram_id AND e.status='verified') AS ads,
+                                  to_char(r.created_at AT TIME ZONE 'Asia/Kolkata','DD Mon HH12:MI AM') AS joined_at
+                           FROM referrals r JOIN app_users ru ON ru.telegram_user_id=r.referred_telegram_id
+                           WHERE r.status='pending' ORDER BY r.created_at DESC LIMIT 20"""
+                    ).fetchall()
+                    verified_count = conn.execute("SELECT COUNT(*)::int AS n FROM referrals WHERE status='verified'").fetchone()["n"]
+                lines = ["👥 EARNOVA REFERRALS",
+                         "Pending: " + str(len(pending)) + " shown",
+                         "Verified total: " + str(verified_count), ""]
+                if pending:
+                    for item in pending:
+                        lines.append("⏳ " + item["referred_name"] + " · ID " + str(item["referred_telegram_id"]))
+                        lines.append("Inviter: " + str(item["inviter_telegram_id"]) +
+                                     " · Verified ads: " + str(item["ads"]) + "/1")
+                        lines.append("Joined: " + str(item["joined_at"]))
+                else:
+                    lines.append("No pending referrals right now.")
+                lines.append("")
+                lines.append("Auto-approval: the first Monetag-verified paid ad credits 500 coins to both users.")
+                send_telegram_message(user["id"], "\n".join(lines), bot_token=admin_token)
+            except Exception:
+                app.logger.exception("Admin referrals command failed")
+                send_telegram_message(user["id"], "Could not load referrals right now.", bot_token=admin_token)
+            return jsonify(ok=True)
+        if command == "/leaderboard":
+            try:
+                with db_connect() as conn:
+                    leaders = conn.execute(
+                        """SELECT u.telegram_user_id,
+                                  COALESCE(NULLIF(u.first_name,''),NULLIF(u.username,''),'Telegram user') AS name,
+                                  COUNT(r.id)::int AS referrals
+                           FROM referrals r JOIN app_users u ON u.telegram_user_id=r.inviter_telegram_id
+                           WHERE r.status='verified'
+                             AND r.verified_at >= date_trunc('week', NOW())
+                           GROUP BY u.telegram_user_id,u.first_name,u.username
+                           ORDER BY referrals DESC,u.telegram_user_id ASC LIMIT 10"""
+                    ).fetchall()
+                lines = ["🏆 WEEKLY REFERRAL LEADERBOARD"]
+                if leaders:
+                    for rank, item in enumerate(leaders, 1):
+                        lines.append(str(rank) + ". " + item["name"] + " — " + str(item["referrals"]) + " verified")
+                else:
+                    lines.append("No verified referrals yet this week.")
+                send_telegram_message(user["id"], "\n".join(lines), bot_token=admin_token)
+            except Exception:
+                app.logger.exception("Admin leaderboard command failed")
+                send_telegram_message(user["id"], "Could not load leaderboard right now.", bot_token=admin_token)
+            return jsonify(ok=True)
+        if command == "/help":
+            send_telegram_message(user["id"],
+                "🛡️ EARNOVA ADMIN COMMANDS\n/start — Open Admin Panel\n/referrals — Pending and verified referrals\n/leaderboard — Weekly referral leaderboard\n/help — This help",
+                bot_token=admin_token)
+            return jsonify(ok=True)
     if chat.get("type") == "private" and user.get("id") and text_value.startswith("/start"):
         admin_token = os.getenv("ADMIN_BOT_TOKEN", "").strip()
         send_telegram_message(
@@ -726,27 +812,38 @@ def api_admin_summary():
                 """SELECT u.telegram_user_id,
                           COALESCE(NULLIF(u.first_name,''), NULLIF(u.username,''), 'Telegram user') AS name,
                           u.created_at AS joined_at,
-                          COALESCE(w.total_earned,0) AS total_earned,
-                          COALESCE(r.referrals,0)::int AS referrals
+                          COALESCE(w.wallet_balance,0) AS wallet_balance,
+                          COALESCE(r.referrals,0)::int AS referrals,
+                          COALESCE(p.pending_referrals,0)::int AS pending_referrals,
+                          COALESCE(a.verified_ads,0)::int AS verified_ads
                    FROM app_users u
                    LEFT JOIN (
-                       SELECT telegram_user_id, SUM(amount) AS total_earned
-                       FROM wallet_transactions
-                       WHERE amount > 0
-                       GROUP BY telegram_user_id
+                       SELECT telegram_user_id, SUM(amount) AS wallet_balance
+                       FROM wallet_transactions GROUP BY telegram_user_id
                    ) w ON w.telegram_user_id=u.telegram_user_id
                    LEFT JOIN (
                        SELECT inviter_telegram_id, COUNT(*) AS referrals
-                       FROM referrals
-                       WHERE status='verified'
+                       FROM referrals WHERE status='verified'
                        GROUP BY inviter_telegram_id
                    ) r ON r.inviter_telegram_id=u.telegram_user_id
+                   LEFT JOIN (
+                       SELECT inviter_telegram_id, COUNT(*) AS pending_referrals
+                       FROM referrals WHERE status='pending'
+                       GROUP BY inviter_telegram_id
+                   ) p ON p.inviter_telegram_id=u.telegram_user_id
+                   LEFT JOIN (
+                       SELECT telegram_user_id, COUNT(*) AS verified_ads
+                       FROM ad_events WHERE status='verified'
+                       GROUP BY telegram_user_id
+                   ) a ON a.telegram_user_id=u.telegram_user_id
                    ORDER BY u.created_at DESC"""
             ).fetchall()
         return jsonify(ok=True, total_users=total_users, users=[
             {"id": int(row["telegram_user_id"]), "name": row["name"],
-             "earning": str(Decimal(row["total_earned"]).quantize(Decimal("0.01"))),
+             "wallet_balance": str(Decimal(row["wallet_balance"]).quantize(Decimal("0.01"))),
              "referrals": int(row["referrals"]),
+             "pending_referrals": int(row["pending_referrals"]),
+             "verified_ads": int(row["verified_ads"]),
              "joined_at": row["joined_at"].isoformat() if row["joined_at"] else None}
             for row in rows
         ])
@@ -757,6 +854,88 @@ def api_admin_summary():
     except Exception:
         app.logger.exception("Admin summary request failed")
         return jsonify(error="Could not load admin data"), 503
+
+
+@app.post("/api/admin/user/<int:target_user_id>")
+def api_admin_user_detail(target_user_id):
+    try:
+        ensure_schema()
+        admin_token = os.getenv("ADMIN_BOT_TOKEN", "").strip()
+        if not admin_token:
+            return jsonify(error="Admin bot is not configured"), 503
+        user, _ = authenticated_user(bot_token=admin_token)
+        if str(user.get("id", "")) != os.getenv("ADMIN_TELEGRAM_ID", "").strip():
+            return jsonify(error="Not authorized"), 403
+        with db_connect() as conn:
+            profile = conn.execute(
+                """SELECT u.telegram_user_id,
+                          COALESCE(NULLIF(u.first_name,''),NULLIF(u.username,''),'Telegram user') AS name,
+                          u.username,u.created_at,
+                          COALESCE((SELECT SUM(amount) FROM wallet_transactions w
+                                    WHERE w.telegram_user_id=u.telegram_user_id),0) AS wallet_balance,
+                          (SELECT COUNT(*)::int FROM ad_events e
+                           WHERE e.telegram_user_id=u.telegram_user_id AND e.status='verified') AS verified_ads,
+                          (SELECT COUNT(*)::int FROM referrals r
+                           WHERE r.inviter_telegram_id=u.telegram_user_id) AS total_referrals,
+                          (SELECT COUNT(*)::int FROM referrals r
+                           WHERE r.inviter_telegram_id=u.telegram_user_id AND r.status='verified') AS verified_referrals,
+                          (SELECT COUNT(*)::int FROM referrals r
+                           WHERE r.inviter_telegram_id=u.telegram_user_id AND r.status='pending') AS pending_referrals
+                   FROM app_users u WHERE u.telegram_user_id=%s""",
+                (target_user_id,)
+            ).fetchone()
+            if not profile:
+                return jsonify(error="User not found"), 404
+            ads = conn.execute(
+                """SELECT id,provider,event_type,status,reward_amount,
+                          to_char(received_at AT TIME ZONE 'Asia/Kolkata','DD Mon YYYY · HH12:MI:SS AM') AS received_at,
+                          CASE WHEN verified_at IS NULL THEN NULL
+                          ELSE to_char(verified_at AT TIME ZONE 'Asia/Kolkata','DD Mon YYYY · HH12:MI:SS AM') END AS verified_at
+                   FROM ad_events WHERE telegram_user_id=%s
+                   ORDER BY received_at DESC LIMIT 50""",
+                (target_user_id,)
+            ).fetchall()
+            transactions = conn.execute(
+                """SELECT amount,transaction_type,note,
+                          to_char(created_at AT TIME ZONE 'Asia/Kolkata','DD Mon YYYY · HH12:MI:SS AM') AS created_at
+                   FROM wallet_transactions WHERE telegram_user_id=%s
+                   ORDER BY created_at DESC LIMIT 100""",
+                (target_user_id,)
+            ).fetchall()
+            referrals = conn.execute(
+                """SELECT r.referred_telegram_id,
+                          COALESCE(NULLIF(u.first_name,''),NULLIF(u.username,''),'Telegram user') AS name,
+                          r.status,
+                          (SELECT COUNT(*)::int FROM ad_events e
+                           WHERE e.telegram_user_id=r.referred_telegram_id AND e.status='verified') AS verified_ads,
+                          to_char(r.created_at AT TIME ZONE 'Asia/Kolkata','DD Mon YYYY · HH12:MI AM') AS joined_at
+                   FROM referrals r JOIN app_users u ON u.telegram_user_id=r.referred_telegram_id
+                   WHERE r.inviter_telegram_id=%s ORDER BY r.created_at DESC LIMIT 100""",
+                (target_user_id,)
+            ).fetchall()
+        return jsonify(ok=True,
+            user={"id":int(profile["telegram_user_id"]),"name":profile["name"],
+                  "username":profile["username"] or "",
+                  "wallet_balance":str(Decimal(profile["wallet_balance"]).quantize(Decimal("0.01"))),
+                  "verified_ads":int(profile["verified_ads"]),
+                  "total_referrals":int(profile["total_referrals"]),
+                  "verified_referrals":int(profile["verified_referrals"]),
+                  "pending_referrals":int(profile["pending_referrals"]),
+                  "joined_at":profile["created_at"].isoformat() if profile["created_at"] else None},
+            ads=[{"id":int(x["id"]),"provider":x["provider"],"event_type":x["event_type"] or "—",
+                  "status":x["status"],"reward":str(x["reward_amount"]),
+                  "received_at":x["received_at"],"verified_at":x["verified_at"]} for x in ads],
+            transactions=[{"amount":str(x["amount"]),"type":x["transaction_type"],
+                           "note":x["note"] or "","created_at":x["created_at"]} for x in transactions],
+            referrals=[{"id":int(x["referred_telegram_id"]),"name":x["name"],"status":x["status"],
+                        "verified_ads":int(x["verified_ads"]),"joined_at":x["joined_at"]} for x in referrals])
+    except RuntimeError:
+        return jsonify(error="Telegram authentication setup is incomplete"), 503
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 401
+    except Exception:
+        app.logger.exception("Admin user detail request failed")
+        return jsonify(error="Could not load user history"), 503
 
 @app.post("/api/me")
 def api_me():
@@ -776,7 +955,15 @@ def api_me():
                 send_telegram_message(
                     inviter_id,
                     "🎉 New User Joined!\\n\\nआपकी Referral Link से एक नया यूज़र EARNOVA में Join हुआ है। ❤️\\n\\n"
-                    f"👤 User: {referred_name}\\n🆔 Telegram ID: {user_id}\\n🎁 Referral Status: Joined"
+                    f"👤 User: {referred_name}\\n🆔 Telegram ID: {user_id}\\n🎁 Referral Status: Pending\\n"
+                    "📺 1 verified paid ad पूरा होने पर दोनों को 500 Coins मिलेंगे।"
+                )
+                send_telegram_message(
+                    os.getenv("ADMIN_TELEGRAM_ID", "7691713278"),
+                    "🆕 New referral registered\n"
+                    f"👤 Referred user: {referred_name}\n🆔 ID: {user_id}\n"
+                    f"👥 Inviter ID: {inviter_id}\n⏳ Status: Pending · Ads: 0/1",
+                    bot_token=os.getenv("ADMIN_BOT_TOKEN", "").strip()
                 )
             elif not registration["is_new_user"]:
                 try:
@@ -1000,6 +1187,24 @@ def monetag_postback():
                        WHERE inviter_telegram_id=%s AND status='verified'""",
                     (inviter_id,)
                 ).fetchone()["n"]
+                send_telegram_message(
+                    inviter_id,
+                    "✅ Referral Verified!\n"
+                    f"New user ID: {referred_id}\n"
+                    "First Monetag-verified paid ad completed. 500 Coins credited to your wallet."
+                )
+                send_telegram_message(
+                    referred_id,
+                    "🎉 Referral Bonus Unlocked!\n"
+                    "Your first Monetag-verified paid ad is confirmed. 500 Coins credited to your wallet."
+                )
+                send_telegram_message(
+                    os.getenv("ADMIN_TELEGRAM_ID", "7691713278"),
+                    "✅ Referral auto-approved\n"
+                    f"Referred user ID: {referred_id}\nInviter ID: {inviter_id}\n"
+                    "Verified paid ad: 1/1 · 500 Coins credited to both users.",
+                    bot_token=os.getenv("ADMIN_BOT_TOKEN", "").strip()
+                )
                 if milestone >= 10:
                     conn.execute(
                         """INSERT INTO wallet_transactions
