@@ -198,6 +198,11 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
     </div>
     <p class="ad-note" id="referralStatus">Your invite link is personal. Rewards are credited only after server verification.</p>
    </div>
+   <div class="winner-list" style="margin-top:14px">
+    <div class="winner-list-title">🪙 Coin Earning History</div>
+    <p class="ad-note" style="margin:0 0 8px">Your latest 50 wallet transactions, including rewards and deductions.</p>
+    <div id="coinHistoryList"><p class="ad-note">Loading coin history…</p></div>
+   </div>
   </section>
  </section>
 </section>
@@ -254,6 +259,27 @@ async function apiPost(path) {
   return data;
 }
 function money(v){ return Math.round(Number(v || 0)).toLocaleString('en-IN') + ' coins'; }
+function renderCoinHistory(items){
+ const list=document.getElementById('coinHistoryList');if(!list)return;
+ list.replaceChildren();
+ if(!Array.isArray(items)||!items.length){
+  const empty=document.createElement('p');empty.className='ad-note';empty.textContent='No coin transactions yet.';
+  list.append(empty);return;
+ }
+ const labels={ad_reward:'Watched Ads Reward',task_reward:'Task Reward',referral_reward:'Referral Reward',referral_milestone:'Referral Milestone Bonus',daily_ads_leaderboard:'Daily Ads Leaderboard Prize'};
+ items.forEach(item=>{
+  const amount=Number(item.amount||0),positive=amount>=0;
+  const row=document.createElement('div');row.className='winner-row';
+  const left=document.createElement('div');left.style.minWidth='0';
+  const title=document.createElement('div');title.className='winner-user';title.textContent=labels[item.type]||item.note||'Wallet transaction';
+  const date=document.createElement('div');date.className='winner-count';date.textContent=item.created_at||'Date unavailable';
+  left.append(title,date);
+  const value=document.createElement('div');value.className='daily-prize';
+  value.style.color=positive?'#15803d':'#dc2626';
+  value.textContent=(positive?'+':'')+amount.toLocaleString('en-IN')+' coins';
+  row.append(left,value);list.append(row);
+ });
+}
 function paintAccount(data){
   const task=document.getElementById('telegramJoinTask');
   const joinBtn=document.getElementById('joinChannelButton');
@@ -317,6 +343,7 @@ function paintAccount(data){
       });
     }
   }
+  renderCoinHistory(data.transaction_history||[]);
   const weeklyMine=document.getElementById('weeklyMyReferralsCount');
   if(weeklyMine)weeklyMine.textContent=String(data.weekly_verified_referrals||0);
   const board=document.querySelector('#leaderboardScreen');
