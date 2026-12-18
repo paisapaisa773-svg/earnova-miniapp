@@ -435,7 +435,7 @@ async function copyEarnovaReferral(){
  const id=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
  const status=document.getElementById('referralStatus');
  if(!id){if(status)status.textContent='Open Earnova inside Telegram to get your referral link.';return;}
- const link='https://t.me/Earn0vaRewardBot?startapp=ref_'+id;
+ const link='https://t.me/Earn0vaRewardBot?start=ref_'+id;
  try{
   if(navigator.clipboard?.writeText){
    await navigator.clipboard.writeText(link);
@@ -457,7 +457,7 @@ async function copyEarnovaReferral(){
 function shareEarnovaReferral(){
  const id=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
  if(!id){const el=document.getElementById('referralStatus');if(el)el.textContent='Open Earnova inside Telegram to get your referral link.';return;}
- const link='https://t.me/Earn0vaRewardBot?startapp=ref_'+id;
+ const link='https://t.me/Earn0vaRewardBot?start=ref_'+id;
  const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Join Earnova!');
  if(window.Telegram?.WebApp?.openTelegramLink)window.Telegram.WebApp.openTelegramLink(share);
  else window.open(share,'_blank','noopener');
