@@ -523,9 +523,15 @@ def admin_telegram_webhook():
                 "\\nTotal coins reversed: " + str(reversed_total) +
                 "\\nDaily Reward payouts are now paused.",
                 bot_token=os.getenv("ADMIN_BOT_TOKEN", "").strip())
-        except Exception:
+        except Exception as exc:
             app.logger.exception("Daily reward rollback failed")
-            send_telegram_message(user["id"], "❌ Rollback failed. Please check Render logs.", bot_token=os.getenv("ADMIN_BOT_TOKEN", "").strip())
+            error_text = (str(exc) or exc.__class__.__name__)[:500]
+            send_telegram_message(
+                user["id"],
+                "❌ Rollback failed: " + exc.__class__.__name__ + "\\n" + error_text +
+                "\\nNo rollback confirmation was recorded. Please share this error with support.",
+                bot_token=os.getenv("ADMIN_BOT_TOKEN", "").strip()
+            )
         return jsonify(ok=True)
     if chat.get("type") == "private" and user.get("id") and text_value.startswith("/start"):
         admin_token = os.getenv("ADMIN_BOT_TOKEN", "").strip()
