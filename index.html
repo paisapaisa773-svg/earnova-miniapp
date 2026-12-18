@@ -82,6 +82,16 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 .my-referrals strong{font-size:13px}.my-referrals .count{font-size:25px;font-weight:900;color:var(--blue);margin-top:5px}
 .system-note{font-size:11px;color:var(--muted);line-height:1.5;margin:12px 2px}
 
+.daily-modal{position:fixed;inset:0;z-index:30;background:#0f172a80;display:flex;align-items:center;justify-content:center;padding:18px}
+.daily-modal[hidden]{display:none}
+.daily-modal-card{width:min(100%,480px);max-height:85vh;overflow:auto;background:#fff;border-radius:22px;padding:18px;box-shadow:0 20px 60px #0f172a40}
+.daily-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.daily-modal-head h2{font-size:19px}
+.daily-close{border:0;background:#eff6ff;color:#1d4ed8;border-radius:10px;padding:9px 12px;font-weight:800}
+.daily-prize{font-weight:850;color:#1d4ed8;white-space:nowrap}
+.daily-rank{width:30px;height:30px;border-radius:10px;background:#eff6ff;display:grid;place-items:center;font-weight:850;color:#1d4ed8}
+.daily-info{font-size:11px;color:var(--muted);line-height:1.5;margin-top:12px}
+
 </style>
 </head>
 <body>
@@ -103,7 +113,7 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
  </section>
  <h3 class="section-title">Quick Access</h3>
  <section class="quick">
-  <div class="quick-card"><div class="emoji">🎁</div><strong>Daily Reward</strong><small>Daily rewards section</small></div>
+  <button class="quick-card" type="button" onclick="openDailyReward()" style="text-align:left;width:100%;cursor:pointer"><div class="emoji">🎁</div><strong>Daily Reward</strong><small>Today’s Top 10 Ads Rewards</small></button>
   <div class="quick-card"><div class="emoji">👥</div><strong>Invite Friends</strong><small>Referral section</small></div>
  </section>
  <footer>EARNING Money · Home</footer>
@@ -192,6 +202,14 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
  </section>
 </section>
 </main>
+<section class="daily-modal" id="dailyRewardModal" hidden role="dialog" aria-modal="true" aria-labelledby="dailyRewardTitle">
+ <div class="daily-modal-card">
+  <div class="daily-modal-head"><h2 id="dailyRewardTitle">🏆 Daily Ads Leaderboard</h2><button class="daily-close" type="button" onclick="closeDailyReward()">✕</button></div>
+  <p class="sub" style="margin:5px 0 12px">Today’s ranking by verified ads watched · Resets at 12:00 AM IST</p>
+  <div id="dailyRewardRows"><p class="ad-note">Loading today’s leaderboard…</p></div>
+  <p class="daily-info">Only Monetag server-verified valued ad impressions count. Daily prizes are credited to the winners’ coin wallets after the day ends. Ties are resolved by the lower Telegram user ID.</p>
+ </div>
+</section>
 <nav class="bottom-nav" aria-label="Main navigation">
  <button class="nav-btn active" data-page="home" onclick="showPage('home')"><span class="ico">⌂</span><span>Home</span></button>
  <button class="nav-btn" data-page="tasks" onclick="showPage('tasks')"><span class="ico">☷</span><span>Tasks</span></button>
@@ -346,6 +364,36 @@ function paintAccount(data){
     const note=board.querySelector('.system-note');
     if(note) note.textContent='Weekly ranking counts referrals verified since Monday. Only Monetag-valued impressions qualify.';
   }
+}
+const DAILY_AD_REWARDS=[10000,5000,3000,2000,1000,500,400,300,200,100];
+function closeDailyReward(){const modal=document.getElementById('dailyRewardModal');if(modal)modal.hidden=true;}
+async function openDailyReward(){
+ const modal=document.getElementById('dailyRewardModal');
+ const rows=document.getElementById('dailyRewardRows');
+ if(!modal||!rows)return;
+ modal.hidden=false;
+ rows.innerHTML='<p class="ad-note">Loading today’s leaderboard…</p>';
+ try{
+  const data=await apiPost('/api/me');
+  const leaders=Array.isArray(data.daily_ads_leaderboard)?data.daily_ads_leaderboard:[];
+  rows.replaceChildren();
+  if(!leaders.length){
+   const empty=document.createElement('p');empty.className='ad-note';
+   empty.textContent='No verified ads recorded today yet. Watch eligible ads to appear here.';
+   rows.append(empty);return;
+  }
+  leaders.forEach((u,i)=>{
+   const row=document.createElement('div');row.className='winner-row';
+   const left=document.createElement('div');left.className='winner-left';
+   const rank=document.createElement('div');rank.className='daily-rank';rank.textContent=String(i+1);
+   const detail=document.createElement('div');
+   const name=document.createElement('div');name.className='winner-user';name.textContent=u.name||'Telegram user';
+   const count=document.createElement('div');count.className='winner-count';count.textContent=Number(u.ads||0).toLocaleString('en-IN')+' verified ads';
+   detail.append(name,count);left.append(rank,detail);
+   const prize=document.createElement('div');prize.className='daily-prize';prize.textContent=Number(DAILY_AD_REWARDS[i]).toLocaleString('en-IN')+' coins';
+   row.append(left,prize);rows.append(row);
+  });
+ }catch(e){rows.textContent=e.message||'Daily leaderboard is temporarily unavailable.';}
 }
 async function refreshAccount(){
   try {
