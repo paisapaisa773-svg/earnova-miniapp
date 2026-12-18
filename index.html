@@ -91,6 +91,15 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 .daily-prize{font-weight:850;color:#1d4ed8;white-space:nowrap}
 .daily-rank{width:30px;height:30px;border-radius:10px;background:#eff6ff;display:grid;place-items:center;font-weight:850;color:#1d4ed8}
 .daily-info{font-size:11px;color:var(--muted);line-height:1.5;margin-top:12px}
+.daily-countdown{margin:12px 0;padding:12px;border-radius:13px;background:#eff6ff;border:1px solid #dbeafe;color:#1d4ed8;font-size:12px;font-weight:850;text-align:center}
+.daily-king-card{margin:12px 0 14px;padding:18px 14px;border:2px solid #eab308;border-radius:19px;background:linear-gradient(145deg,#fff7d6,#ffedab);text-align:center;box-shadow:0 8px 24px #d9770618}
+.daily-king-crown{font-size:34px;line-height:1.2}
+.daily-king-label{font-size:11px;font-weight:950;letter-spacing:1.6px;color:#946200;margin:5px 0}
+.daily-king-name{font-size:17px;font-weight:950;color:#704500;overflow-wrap:anywhere}
+.daily-king-rank{display:inline-block;margin:8px 0 4px;padding:6px 12px;border-radius:30px;background:#eab308;color:#422006;font-size:11px;font-weight:950}
+.daily-king-count{font-size:11px;color:#875b0b;margin-top:4px}
+.daily-king-prize{font-size:21px;font-weight:950;color:#9a6500;margin-top:8px}
+.daily-rank.first{background:#eab308;color:#422006;box-shadow:0 3px 10px #eab30855}
 
 </style>
 </head>
@@ -210,9 +219,10 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 <section class="daily-modal" id="dailyRewardModal" hidden role="dialog" aria-modal="true" aria-labelledby="dailyRewardTitle">
  <div class="daily-modal-card">
   <div class="daily-modal-head"><h2 id="dailyRewardTitle">🏆 Daily Ads Leaderboard</h2><button class="daily-close" type="button" onclick="closeDailyReward()">✕</button></div>
-  <p class="sub" style="margin:5px 0 12px">Today’s ranking by verified ads watched · Resets at 12:00 AM IST</p>
+  <p class="sub" style="margin:5px 0 12px">Today’s eligible ranking · Resets at 12:00 AM IST</p>
+  <div class="daily-countdown" id="dailyRewardCountdown">⏳ Reward settlement in --:--:--</div>
   <div id="dailyRewardRows"><p class="ad-note">Loading today’s leaderboard…</p></div>
-  <p class="daily-info">Only Monetag server-verified valued ad impressions count. Daily prizes are credited to the winners’ coin wallets after the day ends. Ties are resolved by the lower Telegram user ID.</p>
+  <p class="daily-info">Only Monetag server-verified impressions count. First 10 ads qualify; the 11th onward adds to leaderboard score. Winners’ coins are credited automatically at midnight IST. This contest starts from launch time; earlier ads are excluded. Ties go to the lower Telegram ID.</p>
  </div>
 </section>
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -394,11 +404,20 @@ function paintAccount(data){
 }
 const DAILY_AD_REWARDS=[2500,1500,1000,750,500,400,300,200,150,100];
 function closeDailyReward(){const modal=document.getElementById('dailyRewardModal');if(modal)modal.hidden=true;}
+function updateDailyRewardCountdown(){
+ const el=document.getElementById('dailyRewardCountdown');if(!el)return;
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const p={};parts.forEach(x=>{p[x.type]=x.value;});
+ const nextMidnight=Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+1)-330*60000;
+ const remaining=Math.max(0,nextMidnight-Date.now());
+ const hours=Math.floor(remaining/3600000),minutes=Math.floor((remaining%3600000)/60000),seconds=Math.floor((remaining%60000)/1000);
+ el.textContent=remaining>0?'⏳ Reward settlement in '+String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0')+' (IST)':'🏆 Midnight reached · Daily settlement is processing';
+}
 async function openDailyReward(){
  const modal=document.getElementById('dailyRewardModal');
  const rows=document.getElementById('dailyRewardRows');
  if(!modal||!rows)return;
- modal.hidden=false;
+ modal.hidden=false;updateDailyRewardCountdown();
  rows.innerHTML='<p class="ad-note">Loading today’s leaderboard…</p>';
  try{
   const data=await apiPost('/api/me');
@@ -406,18 +425,27 @@ async function openDailyReward(){
   rows.replaceChildren();
   if(!leaders.length){
    const empty=document.createElement('p');empty.className='ad-note';
-   empty.textContent='No verified ads recorded today yet. Watch eligible ads to appear here.';
+   empty.textContent='No qualified users yet. Complete 10 verified ads to qualify; the 11th starts your leaderboard score.';
    rows.append(empty);return;
   }
-  leaders.forEach((u,i)=>{
-   const row=document.createElement('div');row.className='winner-row';
+  const first=leaders[0];
+  const king=document.createElement('div');king.className='daily-king-card';
+  const crown=document.createElement('div');crown.className='daily-king-crown';crown.textContent='👑';
+  const label=document.createElement('div');label.className='daily-king-label';label.textContent='KING OF THE DAY';
+  const kingName=document.createElement('div');kingName.className='daily-king-name';kingName.textContent=first.name||'Telegram user';
+  const kingRank=document.createElement('div');kingRank.className='daily-king-rank';kingRank.textContent='🥇 RANK #1';
+  const kingCount=document.createElement('div');kingCount.className='daily-king-count';kingCount.textContent=Number(first.ads||0).toLocaleString('en-IN')+' leaderboard ads';
+  const kingPrize=document.createElement('div');kingPrize.className='daily-king-prize';kingPrize.textContent=Number(first.reward||DAILY_AD_REWARDS[0]).toLocaleString('en-IN')+' Coins';
+  king.append(crown,label,kingName,kingRank,kingCount,kingPrize);rows.append(king);
+  leaders.slice(1).forEach((u,i)=>{
+   const rankNo=i+2,row=document.createElement('div');row.className='winner-row';
    const left=document.createElement('div');left.className='winner-left';
-   const rank=document.createElement('div');rank.className='daily-rank';rank.textContent=String(i+1);
+   const rank=document.createElement('div');rank.className='daily-rank';rank.textContent=rankNo===2?'🥈':rankNo===3?'🥉':String(rankNo);
    const detail=document.createElement('div');
    const name=document.createElement('div');name.className='winner-user';name.textContent=u.name||'Telegram user';
-   const count=document.createElement('div');count.className='winner-count';count.textContent=Number(u.ads||0).toLocaleString('en-IN')+' verified ads';
+   const count=document.createElement('div');count.className='winner-count';count.textContent=Number(u.ads||0).toLocaleString('en-IN')+' leaderboard ads';
    detail.append(name,count);left.append(rank,detail);
-   const prize=document.createElement('div');prize.className='daily-prize';prize.textContent=Number(DAILY_AD_REWARDS[i]).toLocaleString('en-IN')+' coins';
+   const prize=document.createElement('div');prize.className='daily-prize';prize.textContent=Number(u.reward||DAILY_AD_REWARDS[rankNo-1]).toLocaleString('en-IN')+' coins';
    row.append(left,prize);rows.append(row);
   });
  }catch(e){rows.textContent=e.message||'Daily leaderboard is temporarily unavailable.';}
@@ -555,6 +583,8 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   const tg=window.Telegram?.WebApp;
   if(tg){tg.ready();tg.expand();}
   setupInAppInterstitial();
+  updateDailyRewardCountdown();
+  window.setInterval(updateDailyRewardCountdown,1000);
   const first=await refreshAccount();
   window._lastVerifiedAds=first?.verified_ads || 0;
   // Telegram does not send a membership-left event to this Mini App.
