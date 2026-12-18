@@ -6,6 +6,8 @@ import hmac
 import hashlib
 import logging
 import uuid
+import threading
+import time
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation, ROUND_DOWN
 from pathlib import Path
@@ -348,7 +350,32 @@ def settle_daily_ad_rewards():
                     )
             day += timedelta(days=1)
 
+_daily_reward_scheduler_started = False
+_daily_reward_scheduler_lock = threading.Lock()
+
+def _daily_reward_scheduler_loop():
+    while True:
+        try:
+            settle_daily_ad_rewards()
+        except Exception:
+            app.logger.exception("Automatic daily reward settlement check failed")
+        time.sleep(30)
+
+def start_daily_reward_scheduler():
+    """Run a lightweight midnight settlement checker in the web worker."""
+    global _daily_reward_scheduler_started
+    with _daily_reward_scheduler_lock:
+        if not _daily_reward_scheduler_started:
+            thread = threading.Thread(
+                target=_daily_reward_scheduler_loop,
+                name="daily-reward-settlement",
+                daemon=True
+            )
+            thread.start()
+            _daily_reward_scheduler_started = True
+
 def user_summary(user_id):
+    start_daily_reward_scheduler()
     settle_daily_ad_rewards()
     with db_connect() as conn:
         row = conn.execute(
