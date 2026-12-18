@@ -52,6 +52,10 @@ CREATE TABLE IF NOT EXISTS wallet_transactions (
     note TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE TABLE IF NOT EXISTS daily_ad_reward_settlements (
+    settlement_date DATE PRIMARY KEY,
+    settled_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 CREATE TABLE IF NOT EXISTS app_migrations (
     migration_key TEXT PRIMARY KEY,
     applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -287,7 +291,51 @@ def register_user(user, start_param=""):
             "referral_created": bool(referral),
             "inviter_id": int(referral["inviter_telegram_id"]) if referral else None}
 
+def settle_daily_ad_rewards():
+    """Credit yesterday-and-earlier daily top-10 prizes once, using verified Monetag impressions only."""
+    rewards = [10000, 5000, 3000, 2000, 1000, 500, 400, 300, 200, 100]
+    with db_connect() as conn:
+        dates = conn.execute(
+            """SELECT DISTINCT (verified_at AT TIME ZONE 'Asia/Kolkata')::date AS reward_date
+               FROM ad_events
+               WHERE status='verified' AND event_type='impression'
+                 AND (verified_at AT TIME ZONE 'Asia/Kolkata')::date
+                     < (NOW() AT TIME ZONE 'Asia/Kolkata')::date
+               ORDER BY reward_date"""
+        ).fetchall()
+        for item in dates:
+            day = item["reward_date"]
+            claim = conn.execute(
+                """INSERT INTO daily_ad_reward_settlements(settlement_date)
+                   VALUES (%s) ON CONFLICT DO NOTHING RETURNING settlement_date""",
+                (day,)
+            ).fetchone()
+            if not claim:
+                continue
+            leaders = conn.execute(
+                """SELECT e.telegram_user_id, COUNT(*)::int AS ads
+                   FROM ad_events e
+                   WHERE e.status='verified' AND e.event_type='impression'
+                     AND (e.verified_at AT TIME ZONE 'Asia/Kolkata')::date=%s
+                   GROUP BY e.telegram_user_id
+                   ORDER BY ads DESC, e.telegram_user_id ASC
+                   LIMIT 10""",
+                (day,)
+            ).fetchall()
+            for rank, leader in enumerate(leaders, start=1):
+                amount = rewards[rank-1]
+                conn.execute(
+                    """INSERT INTO wallet_transactions
+                       (telegram_user_id,amount,transaction_type,reference_id,note)
+                       VALUES (%s,%s,'daily_ads_leaderboard',%s,%s)
+                       ON CONFLICT (reference_id) DO NOTHING""",
+                    (leader["telegram_user_id"], amount,
+                     "daily_ads:" + day.isoformat() + ":" + str(leader["telegram_user_id"]),
+                     "Daily verified ads leaderboard rank " + str(rank) + " for " + day.isoformat())
+                )
+
 def user_summary(user_id):
+    settle_daily_ad_rewards()
     with db_connect() as conn:
         row = conn.execute(
             """SELECT
@@ -328,6 +376,22 @@ def user_summary(user_id):
     except Exception:
         app.logger.exception("Weekly leaderboard query failed")
         leaderboard_error = "Weekly leaderboard is temporarily unavailable"
+    with db_connect() as conn:
+        daily_leaders = conn.execute(
+            """SELECT u.first_name, u.username, COUNT(e.id)::int AS ads
+               FROM ad_events e JOIN app_users u ON u.telegram_user_id=e.telegram_user_id
+               WHERE e.status='verified' AND e.event_type='impression'
+                 AND (e.verified_at AT TIME ZONE 'Asia/Kolkata')::date
+                     = (NOW() AT TIME ZONE 'Asia/Kolkata')::date
+               GROUP BY u.telegram_user_id,u.first_name,u.username
+               ORDER BY ads DESC,u.telegram_user_id ASC LIMIT 10"""
+        ).fetchall()
+    daily_rewards = [10000,5000,3000,2000,1000,500,400,300,200,100]
+    daily_leaderboard = [
+        {"name": (x["first_name"] or x["username"] or "Telegram user"),
+         "ads": int(x["ads"]), "reward": daily_rewards[i]}
+        for i,x in enumerate(daily_leaders)
+    ]
     result = {
         "balance": str(Decimal(row["balance"]).quantize(Decimal("0.01"))),
         "total_earned": str(Decimal(row["total_earned"]).quantize(Decimal("0.01"))),
@@ -336,6 +400,7 @@ def user_summary(user_id):
         "verified_referrals": int(row["referrals"]),
         "weekly_verified_referrals": int(row["weekly_verified_referrals"]),
         "leaderboard": leaderboard,
+        "daily_ads_leaderboard": daily_leaderboard,
         "leaderboard_error": leaderboard_error,
         "my_referrals": [
             {"name": x["name"], "status": x["status"], "joined_at": x["joined_at"]}
