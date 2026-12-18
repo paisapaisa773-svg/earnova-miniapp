@@ -462,9 +462,24 @@ function shareEarnovaReferral(){
  if(window.Telegram?.WebApp?.openTelegramLink)window.Telegram.WebApp.openTelegramLink(share);
  else window.open(share,'_blank','noopener');
 }
+function setupInAppInterstitial(){
+  if(typeof window.show_12183521!=='function') return;
+  // Passive Monetag interstitials: never grant wallet rewards from these impressions.
+  window.show_12183521({
+    type:'inApp',
+    inAppSettings:{
+      frequency:2,
+      capping:0.1,
+      interval:30,
+      timeout:5,
+      everyPage:false
+    }
+  }).catch(error=>console.warn('Monetag In-App Interstitial setup failed:',error?.message||error));
+}
 document.addEventListener('DOMContentLoaded', async ()=>{
   const tg=window.Telegram?.WebApp;
   if(tg){tg.ready();tg.expand();}
+  setupInAppInterstitial();
   const first=await refreshAccount();
   window._lastVerifiedAds=first?.verified_ads || 0;
   // Telegram does not send a membership-left event to this Mini App.
