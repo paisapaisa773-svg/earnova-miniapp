@@ -431,6 +431,19 @@ def user_summary(user_id):
                HAVING COUNT(e.id) >= 11
                ORDER BY ads DESC,u.telegram_user_id ASC LIMIT 10"""
         ).fetchall()
+    with db_connect() as conn:
+        my_daily_row = conn.execute(
+            """SELECT COUNT(*)::int AS verified_ads
+               FROM ad_events
+               WHERE telegram_user_id=%s
+                 AND status='verified' AND event_type='impression'
+                 AND verified_at >= (SELECT campaign_started_at
+                                      FROM daily_ad_reward_config WHERE id=1)
+                 AND (verified_at AT TIME ZONE 'Asia/Kolkata')::date
+                     = (NOW() AT TIME ZONE 'Asia/Kolkata')::date""",
+            (user_id,)
+        ).fetchone()
+    today_daily_verified_ads = int(my_daily_row["verified_ads"] or 0)
     daily_rewards = [2500,1500,1000,750,500,400,300,200,150,100]
     daily_leaderboard = [
         {"user_id": int(x["telegram_user_id"]),
@@ -462,6 +475,9 @@ def user_summary(user_id):
         "weekly_verified_referrals": int(row["weekly_verified_referrals"]),
         "leaderboard": leaderboard,
         "daily_ads_leaderboard": daily_leaderboard,
+        "today_daily_verified_ads": today_daily_verified_ads,
+        "daily_qualification_ads": min(today_daily_verified_ads, 10),
+        "daily_leaderboard_ads": max(0, today_daily_verified_ads - 10),
         "transaction_history": transaction_history,
         "leaderboard_error": leaderboard_error,
         "my_referrals": [
