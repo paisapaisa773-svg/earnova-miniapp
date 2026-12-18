@@ -92,6 +92,13 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 .daily-rank{width:30px;height:30px;border-radius:10px;background:#eff6ff;display:grid;place-items:center;font-weight:850;color:#1d4ed8}
 .daily-info{font-size:11px;color:var(--muted);line-height:1.5;margin-top:12px}
 .daily-countdown{margin:12px 0;padding:12px;border-radius:13px;background:#eff6ff;border:1px solid #dbeafe;color:#1d4ed8;font-size:12px;font-weight:850;text-align:center}
+.daily-progress-card{margin:12px 0;padding:15px;border:1px solid #dbeafe;border-radius:16px;background:linear-gradient(145deg,#f0f7ff,#fff)}
+.daily-progress-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:900;color:#1e3a8a}
+.daily-progress-track{height:11px;background:#dbeafe;border-radius:20px;overflow:hidden;margin:11px 0 8px}
+.daily-progress-fill{height:100%;width:0;background:linear-gradient(90deg,#2563eb,#16a34a);border-radius:20px;transition:width .25s ease}
+.daily-progress-status{font-size:12px;font-weight:850;color:#b45309}
+.daily-progress-status.qualified{color:#15803d}
+.daily-progress-meta{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:11px;color:#475569}
 .daily-king-card{margin:12px 0 14px;padding:18px 14px;border:2px solid #eab308;border-radius:19px;background:linear-gradient(145deg,#fff7d6,#ffedab);text-align:center;box-shadow:0 8px 24px #d9770618}
 .daily-king-crown{font-size:34px;line-height:1.2}
 .daily-king-label{font-size:11px;font-weight:950;letter-spacing:1.6px;color:#946200;margin:5px 0}
@@ -220,6 +227,12 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
  <div class="daily-modal-card">
   <div class="daily-modal-head"><h2 id="dailyRewardTitle">🏆 Daily Ads Leaderboard</h2><button class="daily-close" type="button" onclick="closeDailyReward()">✕</button></div>
   <p class="sub" style="margin:5px 0 12px">Today’s eligible ranking · Resets at 12:00 AM IST</p>
+  <div class="daily-progress-card" id="dailyQualificationCard">
+   <div class="daily-progress-top"><span>🎯 Your Daily Qualification</span><span id="dailyQualificationNumber">0 / 10</span></div>
+   <div class="daily-progress-track"><div class="daily-progress-fill" id="dailyQualificationFill"></div></div>
+   <div class="daily-progress-status" id="dailyQualificationStatus">Loading your verified ads…</div>
+   <div class="daily-progress-meta"><span id="dailyQualificationRemaining">10 ads remaining</span><span id="dailyLeaderboardScore">Leaderboard ads: 0</span></div>
+  </div>
   <div class="daily-countdown" id="dailyRewardCountdown">⏳ Reward settlement in --:--:--</div>
   <div id="dailyRewardRows"><p class="ad-note">Loading today’s leaderboard…</p></div>
   <p class="daily-info">Only Monetag server-verified impressions count. First 10 ads qualify; the 11th onward adds to leaderboard score. Winners’ coins are credited automatically at midnight IST. This contest starts from launch time; earlier ads are excluded. Ties go to the lower Telegram ID.</p>
@@ -413,6 +426,25 @@ function updateDailyRewardCountdown(){
  const hours=Math.floor(remaining/3600000),minutes=Math.floor((remaining%3600000)/60000),seconds=Math.floor((remaining%60000)/1000);
  el.textContent=remaining>0?'⏳ Reward settlement in '+String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0')+' (IST)':'🏆 Midnight reached · Daily settlement is processing';
 }
+function paintDailyQualification(data){
+ const total=Math.max(0,Number(data.today_daily_verified_ads||0));
+ const completed=Math.min(total,10);
+ const remaining=Math.max(0,10-completed);
+ const score=Math.max(0,Number(data.daily_leaderboard_ads ?? (total-10)));
+ const number=document.getElementById('dailyQualificationNumber');
+ const fill=document.getElementById('dailyQualificationFill');
+ const status=document.getElementById('dailyQualificationStatus');
+ const left=document.getElementById('dailyQualificationRemaining');
+ const board=document.getElementById('dailyLeaderboardScore');
+ if(number)number.textContent=completed+' / 10';
+ if(fill)fill.style.width=(completed*10)+'%';
+ if(status){
+  status.classList.toggle('qualified',completed>=10);
+  status.textContent=completed>=10?'✓ Qualified! You can compete on the leaderboard.':remaining+' more verified ads needed to qualify.';
+ }
+ if(left)left.textContent=remaining?remaining+' ads remaining':'Qualification completed ✓';
+ if(board)board.textContent='Leaderboard ads: '+score;
+}
 async function openDailyReward(){
  const modal=document.getElementById('dailyRewardModal');
  const rows=document.getElementById('dailyRewardRows');
@@ -421,6 +453,7 @@ async function openDailyReward(){
  rows.innerHTML='<p class="ad-note">Loading today’s leaderboard…</p>';
  try{
   const data=await apiPost('/api/me');
+  paintDailyQualification(data);
   const leaders=Array.isArray(data.daily_ads_leaderboard)?data.daily_ads_leaderboard:[];
   rows.replaceChildren();
   if(!leaders.length){
