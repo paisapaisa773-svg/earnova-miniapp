@@ -6,6 +6,7 @@ import hmac
 import hashlib
 import logging
 import uuid
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation, ROUND_DOWN
 from pathlib import Path
 from urllib.parse import parse_qsl
@@ -56,6 +57,11 @@ CREATE TABLE IF NOT EXISTS daily_ad_reward_settlements (
     settlement_date DATE PRIMARY KEY,
     settled_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE TABLE IF NOT EXISTS daily_ad_reward_config (
+    id SMALLINT PRIMARY KEY CHECK (id = 1),
+    campaign_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO daily_ad_reward_config(id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS app_migrations (
     migration_key TEXT PRIMARY KEY,
     applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -292,8 +298,55 @@ def register_user(user, start_param=""):
             "inviter_id": int(referral["inviter_telegram_id"]) if referral else None}
 
 def settle_daily_ad_rewards():
-    """Daily leaderboard prizes are paused until the owner explicitly re-enables them."""
-    return
+    """Settle each completed IST day once; pre-launch ads are never eligible."""
+    daily_rewards = [2500, 1500, 1000, 750, 500, 400, 300, 200, 150, 100]
+    with db_connect() as conn:
+        # Serialize concurrent web workers so a midnight refresh cannot pay twice.
+        conn.execute("SELECT pg_advisory_xact_lock(hashtext('earnova_daily_ads_settlement'))")
+        config = conn.execute(
+            """SELECT campaign_started_at,
+                      (campaign_started_at AT TIME ZONE 'Asia/Kolkata')::date AS start_date,
+                      (NOW() AT TIME ZONE 'Asia/Kolkata')::date AS today
+               FROM daily_ad_reward_config WHERE id=1"""
+        ).fetchone()
+        if not config:
+            return
+        day = config["start_date"]
+        yesterday = config["today"] - timedelta(days=1)
+        while day <= yesterday:
+            settled = conn.execute(
+                """INSERT INTO daily_ad_reward_settlements(settlement_date)
+                   VALUES (%s) ON CONFLICT (settlement_date) DO NOTHING
+                   RETURNING settlement_date""",
+                (day,)
+            ).fetchone()
+            if settled:
+                leaders = conn.execute(
+                    """SELECT u.telegram_user_id, COUNT(e.id)::int - 10 AS ads
+                       FROM ad_events e
+                       JOIN app_users u ON u.telegram_user_id=e.telegram_user_id
+                       WHERE e.status='verified' AND e.event_type='impression'
+                         AND e.verified_at >= (%s::date::timestamp AT TIME ZONE 'Asia/Kolkata')
+                         AND e.verified_at < ((%s::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')
+                         AND e.verified_at >= %s
+                       GROUP BY u.telegram_user_id
+                       HAVING COUNT(e.id) > 10
+                       ORDER BY ads DESC, u.telegram_user_id ASC
+                       LIMIT 10""",
+                    (day, day, config["campaign_started_at"])
+                ).fetchall()
+                for rank, leader in enumerate(leaders):
+                    amount = daily_rewards[rank]
+                    conn.execute(
+                        """INSERT INTO wallet_transactions
+                           (telegram_user_id,amount,transaction_type,reference_id,note)
+                           VALUES (%s,%s,'daily_ads_leaderboard',%s,%s)
+                           ON CONFLICT (reference_id) DO NOTHING""",
+                        (leader["telegram_user_id"], amount,
+                         "daily_ads:" + day.isoformat() + ":" + str(leader["telegram_user_id"]),
+                         "Daily Ads Leaderboard prize · " + day.isoformat() + " · Rank " + str(rank + 1))
+                    )
+            day += timedelta(days=1)
 
 def user_summary(user_id):
     settle_daily_ad_rewards()
@@ -339,17 +392,22 @@ def user_summary(user_id):
         leaderboard_error = "Weekly leaderboard is temporarily unavailable"
     with db_connect() as conn:
         daily_leaders = conn.execute(
-            """SELECT u.first_name, u.username, COUNT(e.id)::int AS ads
+            """SELECT u.telegram_user_id, u.first_name, u.username,
+                      COUNT(e.id)::int - 10 AS ads
                FROM ad_events e JOIN app_users u ON u.telegram_user_id=e.telegram_user_id
                WHERE e.status='verified' AND e.event_type='impression'
                  AND (e.verified_at AT TIME ZONE 'Asia/Kolkata')::date
                      = (NOW() AT TIME ZONE 'Asia/Kolkata')::date
+                 AND e.verified_at >= (SELECT campaign_started_at
+                                       FROM daily_ad_reward_config WHERE id=1)
                GROUP BY u.telegram_user_id,u.first_name,u.username
+               HAVING COUNT(e.id) >= 11
                ORDER BY ads DESC,u.telegram_user_id ASC LIMIT 10"""
         ).fetchall()
     daily_rewards = [2500,1500,1000,750,500,400,300,200,150,100]
     daily_leaderboard = [
-        {"name": (x["first_name"] or x["username"] or "Telegram user"),
+        {"user_id": int(x["telegram_user_id"]),
+         "name": (x["first_name"] or x["username"] or "Telegram user"),
          "ads": int(x["ads"]), "reward": daily_rewards[i]}
         for i,x in enumerate(daily_leaders)
     ]
