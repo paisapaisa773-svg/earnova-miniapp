@@ -392,6 +392,21 @@ def user_summary(user_id):
          "ads": int(x["ads"]), "reward": daily_rewards[i]}
         for i,x in enumerate(daily_leaders)
     ]
+    with db_connect() as conn:
+        transaction_rows = conn.execute(
+            """SELECT amount, transaction_type, note,
+                      to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY · HH12:MI AM') AS created_at
+               FROM wallet_transactions
+               WHERE telegram_user_id=%s
+               ORDER BY created_at DESC LIMIT 50""",
+            (user_id,)
+        ).fetchall()
+    transaction_history = [
+        {"amount": str(Decimal(x["amount"]).quantize(Decimal("0.01"))),
+         "type": x["transaction_type"], "note": x["note"] or "",
+         "created_at": x["created_at"]}
+        for x in transaction_rows
+    ]
     result = {
         "balance": str(Decimal(row["balance"]).quantize(Decimal("0.01"))),
         "total_earned": str(Decimal(row["total_earned"]).quantize(Decimal("0.01"))),
@@ -401,6 +416,7 @@ def user_summary(user_id):
         "weekly_verified_referrals": int(row["weekly_verified_referrals"]),
         "leaderboard": leaderboard,
         "daily_ads_leaderboard": daily_leaderboard,
+        "transaction_history": transaction_history,
         "leaderboard_error": leaderboard_error,
         "my_referrals": [
             {"name": x["name"], "status": x["status"], "joined_at": x["joined_at"]}
