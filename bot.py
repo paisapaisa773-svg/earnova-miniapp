@@ -292,47 +292,8 @@ def register_user(user, start_param=""):
             "inviter_id": int(referral["inviter_telegram_id"]) if referral else None}
 
 def settle_daily_ad_rewards():
-    """Credit yesterday-and-earlier daily top-10 prizes once, using verified Monetag impressions only."""
-    rewards = [10000, 5000, 3000, 2000, 1000, 500, 400, 300, 200, 100]
-    with db_connect() as conn:
-        dates = conn.execute(
-            """SELECT DISTINCT (verified_at AT TIME ZONE 'Asia/Kolkata')::date AS reward_date
-               FROM ad_events
-               WHERE status='verified' AND event_type='impression'
-                 AND (verified_at AT TIME ZONE 'Asia/Kolkata')::date
-                     < (NOW() AT TIME ZONE 'Asia/Kolkata')::date
-               ORDER BY reward_date"""
-        ).fetchall()
-        for item in dates:
-            day = item["reward_date"]
-            claim = conn.execute(
-                """INSERT INTO daily_ad_reward_settlements(settlement_date)
-                   VALUES (%s) ON CONFLICT DO NOTHING RETURNING settlement_date""",
-                (day,)
-            ).fetchone()
-            if not claim:
-                continue
-            leaders = conn.execute(
-                """SELECT e.telegram_user_id, COUNT(*)::int AS ads
-                   FROM ad_events e
-                   WHERE e.status='verified' AND e.event_type='impression'
-                     AND (e.verified_at AT TIME ZONE 'Asia/Kolkata')::date=%s
-                   GROUP BY e.telegram_user_id
-                   ORDER BY ads DESC, e.telegram_user_id ASC
-                   LIMIT 10""",
-                (day,)
-            ).fetchall()
-            for rank, leader in enumerate(leaders, start=1):
-                amount = rewards[rank-1]
-                conn.execute(
-                    """INSERT INTO wallet_transactions
-                       (telegram_user_id,amount,transaction_type,reference_id,note)
-                       VALUES (%s,%s,'daily_ads_leaderboard',%s,%s)
-                       ON CONFLICT (reference_id) DO NOTHING""",
-                    (leader["telegram_user_id"], amount,
-                     "daily_ads:" + day.isoformat() + ":" + str(leader["telegram_user_id"]),
-                     "Daily verified ads leaderboard rank " + str(rank) + " for " + day.isoformat())
-                )
+    """Daily leaderboard prizes are paused until the owner explicitly re-enables them."""
+    return
 
 def user_summary(user_id):
     settle_daily_ad_rewards()
@@ -531,6 +492,41 @@ def admin_telegram_webhook():
     chat = message.get("chat") or {}
     user = message.get("from") or {}
     text_value = (message.get("text") or "").strip()
+    if chat.get("type") == "private" and user.get("id") and str(user.get("id")) == os.getenv("ADMIN_TELEGRAM_ID", "7691713278") and text_value.split()[0].split("@")[0] == "/cancel_daily_rewards":
+        try:
+            with db_connect() as conn:
+                rows = conn.execute(
+                    """SELECT id,telegram_user_id,amount,reference_id
+                       FROM wallet_transactions
+                       WHERE transaction_type='daily_ads_leaderboard'
+                         AND reference_id LIKE 'daily_ads:%'
+                       ORDER BY id"""
+                ).fetchall()
+                reversed_count = 0
+                reversed_total = Decimal("0")
+                for row in rows:
+                    result = conn.execute(
+                        """INSERT INTO wallet_transactions
+                           (telegram_user_id,amount,transaction_type,reference_id,note)
+                           VALUES (%s,%s,'daily_ads_leaderboard_reversal',%s,%s)
+                           ON CONFLICT (reference_id) DO NOTHING
+                           RETURNING id""",
+                        (row["telegram_user_id"], -Decimal(row["amount"]),
+                         "daily_ads_reversal:" + str(row["id"]),
+                         "Reversal of premature daily leaderboard reward transaction " + str(row["id"]))
+                    ).fetchone()
+                    if result:
+                        reversed_count += 1
+                        reversed_total += Decimal(row["amount"])
+            send_telegram_message(user["id"],
+                "✅ Daily Reward rollback complete.\\nReversed credits: " + str(reversed_count) +
+                "\\nTotal coins reversed: " + str(reversed_total) +
+                "\\nDaily Reward payouts are now paused.",
+                bot_token=os.getenv("ADMIN_BOT_TOKEN", "").strip())
+        except Exception:
+            app.logger.exception("Daily reward rollback failed")
+            send_telegram_message(user["id"], "❌ Rollback failed. Please check Render logs.", bot_token=os.getenv("ADMIN_BOT_TOKEN", "").strip())
+        return jsonify(ok=True)
     if chat.get("type") == "private" and user.get("id") and text_value.startswith("/start"):
         admin_token = os.getenv("ADMIN_BOT_TOKEN", "").strip()
         send_telegram_message(
