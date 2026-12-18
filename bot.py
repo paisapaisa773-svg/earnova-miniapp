@@ -347,7 +347,7 @@ def user_summary(user_id):
                GROUP BY u.telegram_user_id,u.first_name,u.username
                ORDER BY ads DESC,u.telegram_user_id ASC LIMIT 10"""
         ).fetchall()
-    daily_rewards = [10000,5000,3000,2000,1000,500,400,300,200,100]
+    daily_rewards = [2500,1500,1000,750,500,400,300,200,150,100]
     daily_leaderboard = [
         {"name": (x["first_name"] or x["username"] or "Telegram user"),
          "ads": int(x["ads"]), "reward": daily_rewards[i]}
