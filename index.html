@@ -203,6 +203,14 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
      <button class="ad-watch" type="button" style="flex:1;min-width:140px;margin:0" onclick="copyEarnovaReferral()">📋 COPY LINK</button>
      <button class="ad-watch" type="button" style="flex:1;min-width:140px;margin:0" onclick="shareEarnovaReferral()">👥 INVITE FRIENDS</button>
     </div>
+    <div id="incomingReferralProgress" class="my-referrals" style="margin-top:14px">
+     <strong>🎁 Your Referral Bonus</strong>
+     <div class="ad-note" id="incomingReferralText" style="margin-top:6px">Checking referral status…</div>
+     <div style="height:10px;background:#dbeafe;border-radius:20px;overflow:hidden;margin-top:10px">
+      <div id="incomingReferralBar" style="height:100%;width:0;background:#2563eb;border-radius:20px;transition:width .25s"></div>
+     </div>
+     <div id="incomingReferralProgressLabel" class="ad-note" style="margin-top:7px">0 / 1 verified ads</div>
+    </div>
     <div class="referral-stats">
      <div class="referral-stat"><span>Total Referrals</span><b id="myReferralCount">0</b></div>
      <div class="referral-stat"><span>Pending</span><b id="pendingReferralCount">0</b></div>
@@ -344,6 +352,23 @@ function paintAccount(data){
   const referralList=document.getElementById('myReferralList');
   const referralCount=document.getElementById('myReferralCount');
   const myReferrals=Array.isArray(data.my_referrals)?data.my_referrals:[];
+  const incoming=data.incoming_referral;
+  const incomingText=document.getElementById('incomingReferralText');
+  const incomingBar=document.getElementById('incomingReferralBar');
+  const incomingLabel=document.getElementById('incomingReferralProgressLabel');
+  const incomingCard=document.getElementById('incomingReferralProgress');
+  if(incomingCard){
+    if(!incoming){incomingCard.hidden=true;}
+    else{
+      incomingCard.hidden=false;
+      const done=incoming.reward_credited||incoming.status==='verified';
+      const ads=Math.min(1,Number(incoming.verified_ads||0));
+      if(incomingBar)incomingBar.style.width=(done?100:ads*100)+'%';
+      if(incomingText)incomingText.textContent=done?'✓ Referral bonus approved automatically. 500 Coins have been credited to your wallet.':
+        'Invited by '+(incoming.inviter_name||'your friend')+'. Complete 1 Monetag-verified paid ad to unlock 500 Coins.';
+      if(incomingLabel)incomingLabel.textContent=(done?'1 / 1 verified ad · Bonus credited':' '+ads+' / 1 verified ads · '+(1-ads)+' remaining');
+    }
+  }
   if(referralCount) referralCount.textContent=String(myReferrals.length);
   const pendingEl=document.getElementById('pendingReferralCount');
   if(pendingEl) pendingEl.textContent=String(myReferrals.filter(ref=>ref.status==='pending').length);
@@ -360,8 +385,12 @@ function paintAccount(data){
         const name=document.createElement('div'); name.className='winner-user'; name.textContent=ref.name||'Telegram user';
         const date=document.createElement('div'); date.className='referral-date'; date.textContent='Joined: '+(ref.joined_at||'Date unavailable');
         details.append(name,date);
+        const progress=document.createElement('div');progress.className='referral-date';
+        progress.textContent=ref.status==='verified'?'✓ 1/1 verified ad · 500 Coins credited to you':
+          Math.min(1,Number(ref.verified_ads||0))+'/1 verified ad · waiting for qualification';
+        details.append(progress);
         const status=document.createElement('span'); status.className='referral-badge'+(ref.status==='verified'?' verified':'');
-        status.textContent=ref.status==='verified'?'Verified':ref.status==='pending'?'Pending':'Not qualified';
+        status.textContent=ref.status==='verified'?'Verified':'Pending';
         row.append(details,status); referralList.append(row);
       });
     }
