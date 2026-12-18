@@ -300,54 +300,27 @@ def register_user(user, start_param=""):
             "inviter_id": int(referral["inviter_telegram_id"]) if referral else None}
 
 def settle_daily_ad_rewards():
-    """Settle each completed IST day once; pre-launch ads are never eligible."""
-    daily_rewards = [2500, 1500, 1000, 750, 500, 400, 300, 200, 150, 100]
+    """Daily leaderboard prizes stay display-only until the owner funds and enables payouts.
+
+    Completed days are marked processed so a later code change cannot accidentally
+    back-pay unfunded historical leaderboard prizes.
+    """
     with db_connect() as conn:
-        # Serialize concurrent web workers so a midnight refresh cannot pay twice.
         conn.execute("SELECT pg_advisory_xact_lock(hashtext('earnova_daily_ads_settlement'))")
         config = conn.execute(
-            """SELECT campaign_started_at,
-                      (campaign_started_at AT TIME ZONE 'Asia/Kolkata')::date AS start_date,
+            """SELECT (campaign_started_at AT TIME ZONE 'Asia/Kolkata')::date AS start_date,
                       (NOW() AT TIME ZONE 'Asia/Kolkata')::date AS today
                FROM daily_ad_reward_config WHERE id=1"""
         ).fetchone()
         if not config:
             return
         day = config["start_date"]
-        yesterday = config["today"] - timedelta(days=1)
-        while day <= yesterday:
-            settled = conn.execute(
+        while day < config["today"]:
+            conn.execute(
                 """INSERT INTO daily_ad_reward_settlements(settlement_date)
-                   VALUES (%s) ON CONFLICT (settlement_date) DO NOTHING
-                   RETURNING settlement_date""",
+                   VALUES (%s) ON CONFLICT (settlement_date) DO NOTHING""",
                 (day,)
-            ).fetchone()
-            if settled:
-                leaders = conn.execute(
-                    """SELECT u.telegram_user_id, COUNT(e.id)::int - 10 AS ads
-                       FROM ad_events e
-                       JOIN app_users u ON u.telegram_user_id=e.telegram_user_id
-                       WHERE e.status='verified' AND e.event_type='impression'
-                         AND e.verified_at >= (%s::date::timestamp AT TIME ZONE 'Asia/Kolkata')
-                         AND e.verified_at < ((%s::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')
-                         AND e.verified_at >= %s
-                       GROUP BY u.telegram_user_id
-                       HAVING COUNT(e.id) > 10
-                       ORDER BY ads DESC, u.telegram_user_id ASC
-                       LIMIT 10""",
-                    (day, day, config["campaign_started_at"])
-                ).fetchall()
-                for rank, leader in enumerate(leaders):
-                    amount = daily_rewards[rank]
-                    conn.execute(
-                        """INSERT INTO wallet_transactions
-                           (telegram_user_id,amount,transaction_type,reference_id,note)
-                           VALUES (%s,%s,'daily_ads_leaderboard',%s,%s)
-                           ON CONFLICT (reference_id) DO NOTHING""",
-                        (leader["telegram_user_id"], amount,
-                         "daily_ads:" + day.isoformat() + ":" + str(leader["telegram_user_id"]),
-                         "Daily Ads Leaderboard prize · " + day.isoformat() + " · Rank " + str(rank + 1))
-                    )
+            )
             day += timedelta(days=1)
 
 _daily_reward_scheduler_started = False
@@ -381,7 +354,9 @@ def user_summary(user_id):
         row = conn.execute(
             """SELECT
                  COALESCE((SELECT SUM(amount) FROM wallet_transactions WHERE telegram_user_id=%s),0) AS balance,
-                 COALESCE((SELECT SUM(amount) FROM wallet_transactions WHERE telegram_user_id=%s AND amount>0),0) AS total_earned,
+                 COALESCE((SELECT SUM(amount) FROM wallet_transactions
+                           WHERE telegram_user_id=%s
+                             AND transaction_type NOT IN ('daily_ads_leaderboard','daily_ads_leaderboard_reversal')),0) AS total_earned,
                  COALESCE((SELECT verified_ad_count FROM user_ad_counters WHERE telegram_user_id=%s),0) AS ads,
                  (SELECT COUNT(*) FROM referrals WHERE inviter_telegram_id=%s AND status='verified') AS referrals,
                  ((SELECT COUNT(*) FROM ad_events WHERE telegram_user_id=%s AND status='verified') +
@@ -457,6 +432,18 @@ def user_summary(user_id):
                       to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY · HH12:MI AM') AS created_at
                FROM wallet_transactions
                WHERE telegram_user_id=%s
+                 AND transaction_type NOT IN
+                     ('daily_ads_leaderboard','daily_ads_leaderboard_reversal','task_reward_reversal')
+                 AND (
+                     transaction_type <> 'task_reward'
+                     OR created_at > COALESCE(
+                         (SELECT MAX(rev.created_at)
+                          FROM wallet_transactions rev
+                          WHERE rev.telegram_user_id=wallet_transactions.telegram_user_id
+                            AND rev.transaction_type='task_reward_reversal'),
+                         '-infinity'::timestamptz
+                     )
+                 )
                ORDER BY created_at DESC LIMIT 50""",
             (user_id,)
         ).fetchall()
