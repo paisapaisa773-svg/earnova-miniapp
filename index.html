@@ -108,6 +108,9 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 .daily-king-prize{font-size:21px;font-weight:950;color:#9a6500;margin-top:8px}
 .daily-rank.first{background:#eab308;color:#422006;box-shadow:0 3px 10px #eab30855}
 
+
+/* Daily Fun Zone */
+.fun-hero{background:linear-gradient(135deg,#1d4ed8,#60a5fa);color:#fff;border-radius:20px;padding:18px;margin:8px 0 14px}.fun-hero h1{color:#fff;font-size:22px;margin:0 0 5px}.fun-hero p{color:#dbeafe;font-size:12px;margin:0}.fun-score{font-size:27px;font-weight:900;margin-top:12px}.fun-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.fun-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}.fun-card h3{font-size:14px;margin:0 0 5px}.fun-card p{font-size:11px;color:var(--muted);line-height:1.45;margin:0 0 10px}.fun-btn{width:100%;border:0;border-radius:11px;background:var(--blue);color:#fff;padding:11px 9px;font-size:12px;font-weight:850}.fun-btn:disabled{opacity:.45}.fun-result{font-size:12px;font-weight:750;color:#1d4ed8;min-height:18px;margin-top:8px;line-height:1.4}.fun-options{display:grid;grid-template-columns:1fr 1fr;gap:7px}.fun-options button{border:1px solid #dbeafe;background:#eff6ff;color:#1d4ed8;border-radius:10px;padding:10px 5px;font-size:11px;font-weight:750}.fun-options button:disabled{opacity:.5}.fun-streak{display:flex;justify-content:space-between;gap:5px;margin-top:10px}.fun-day{flex:1;text-align:center;background:#f1f5f9;border-radius:9px;padding:8px 2px;font-size:10px;color:#64748b}.fun-day.done{background:#dbeafe;color:#1d4ed8;font-weight:850}.fun-note{font-size:10px;color:#64748b;line-height:1.5;margin:12px 2px
 </style>
 </head>
 <body>
@@ -130,6 +133,7 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
  <h3 class="section-title">Quick Access</h3>
  <section class="quick">
   <button class="quick-card" type="button" onclick="openDailyReward()" style="text-align:left;width:100%;cursor:pointer"><div class="emoji">🎁</div><strong>Daily Reward</strong><small>Today’s Top 10 Ads Rewards</small></button>
+   <button class="quick-card" type="button" onclick="showPage('fun')" style="text-align:left;width:100%;cursor:pointer"><div class="emoji">🎮</div><strong>Daily Fun Zone</strong><small>Spin · Quiz · Number Hunt · Streak</small></button>
   <div class="quick-card"><div class="emoji">👥</div><strong>Invite Friends</strong><small>Referral section</small></div>
  </section>
  <footer>EARNING Money · Home</footer>
@@ -228,6 +232,17 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
     <div id="coinHistoryList"><p class="ad-note">Loading coin history…</p></div>
    </div>
   </section>
+  <section id="funScreen" hidden>
+   <div class="fun-hero"><h1>🎮 Daily Fun Zone</h1><p>हर दिन छोटे challenges खेलो और अपना Fun Score बढ़ाओ।</p><div class="fun-score"><span id="funScore">0</span> <span style="font-size:13px">Fun Points</span></div></div>
+   <div class="fun-grid">
+    <div class="fun-card"><h3>🎡 Daily Spin</h3><p>रोज़ एक बार spin करके Fun Points पाओ।</p><button class="fun-btn" id="spinBtn" onclick="playFunSpin()">SPIN NOW</button><div class="fun-result" id="spinResult"></div></div>
+    <div class="fun-card"><h3>🔥 Daily Streak</h3><p id="streakText">अपना daily streak बनाए रखो।</p><div class="fun-streak" id="streakDays"></div></div>
+    <div class="fun-card"><h3>🧠 Brain Quiz</h3><p id="quizQuestion">आज का सवाल लोड हो रहा है…</p><div class="fun-options" id="quizOptions"></div><div class="fun-result" id="quizResult"></div></div>
+    <div class="fun-card"><h3>🔢 Number Hunt</h3><p>1 से 5 के बीच सही नंबर guess करो। 3 chances हैं।</p><div class="fun-options" id="numberOptions"></div><div class="fun-result" id="numberResult"></div></div>
+   </div>
+   <div class="winner-list"><div class="winner-list-title">📅 Your 7-Day Activity</div><div id="funWeekActivity" class="fun-streak"></div><p class="ad-note">यह activity सिर्फ इसी device/browser पर सेव होती है।</p></div>
+   <p class="fun-note">Fun Points सिर्फ मनोरंजन के लिए हैं। ये Wallet Coins नहीं हैं, इनकी कोई नकद कीमत या withdrawal नहीं है। गेम से Wallet Balance या Earning History नहीं बदलेगी।</p>
+  </section>
  </section>
 </section>
 </main>
@@ -276,6 +291,20 @@ function showPage(page){
  window.scrollTo({top:0,behavior:'smooth'});
 }
 let adIsOpening=false;
+
+const FUN_KEY='earnova_fun_v1';
+const FUN_QUIZ=[{q:'भारत की राजधानी कौन-सी है?',a:['मुंबई','नई दिल्ली','जयपुर','लखनऊ'],c:1},{q:'एक सप्ताह में कितने दिन होते हैं?',a:['5','6','7','8'],c:2},{q:'सूरज किस दिशा से उगता है?',a:['उत्तर','दक्षिण','पश्चिम','पूर्व'],c:3},{q:'12 × 2 कितना होता है?',a:['22','24','26','28'],c:1},{q:'पानी का रासायनिक सूत्र क्या है?',a:['CO₂','O₂','H₂O','NaCl'],c:2},{q:'किस ग्रह को लाल ग्रह कहते हैं?',a:['मंगल','शुक्र','बृहस्पति','बुध'],c:0},{q:'एक साल में सामान्यतः कितने महीने होते हैं?',a:['10','11','12','13'],c:2}];
+function funToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+function funLoad(){try{return JSON.parse(localStorage.getItem(FUN_KEY)||'{}')}catch(e){return {}}}
+function funSave(d){try{localStorage.setItem(FUN_KEY,JSON.stringify(d))}catch(e){}}
+function funDayDiff(a,b){return Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/86400000)}
+function initFunZone(){let d=funLoad(),today=funToday();if(d.lastOpen!==today){const gap=d.lastOpen?funDayDiff(today,d.lastOpen):99;d.streak=gap===1?Number(d.streak||0)+1:1;d.lastOpen=today;d.history=d.history||{};d.history[today]=Number(d.history[today]||0);funSave(d)}d.history=d.history||{};document.getElementById('funScore').textContent=Number(d.score||0);document.getElementById('streakText').textContent='🔥 '+Number(d.streak||1)+' दिन का streak';const names=['सोम','मंगल','बुध','गुरु','शुक्र','शनि','रवि'];const wd=(new Date(today+'T12:00:00+05:30').getUTCDay()+6)%7;document.getElementById('streakDays').innerHTML=names.map((n,i)=>'<div class="fun-day '+(i===wd?'done':'')+'">'+n+'</div>').join('');const done=d.spinDate===today;document.getElementById('spinBtn').disabled=done;document.getElementById('spinBtn').textContent=done?'DONE TODAY':'SPIN NOW';document.getElementById('spinResult').textContent=done?'आज का spin पूरा हो गया।':'';renderFunQuiz(d,today);renderNumberHunt(d,today);renderFunWeek(d,today)}
+function addFunPoints(n){const d=funLoad(),today=funToday();d.score=Number(d.score||0)+n;d.history=d.history||{};d.history[today]=Number(d.history[today]||0)+n;funSave(d);document.getElementById('funScore').textContent=d.score;renderFunWeek(d,today)}
+function playFunSpin(){const d=funLoad(),today=funToday();if(d.spinDate===today)return;const p=[5,10,15,20][Math.floor(Math.random()*4)];d.spinDate=today;funSave(d);addFunPoints(p);document.getElementById('spinBtn').disabled=true;document.getElementById('spinBtn').textContent='DONE TODAY';document.getElementById('spinResult').textContent='🎉 आपको '+p+' Fun Points मिले!'}
+function renderFunQuiz(d,today){const idx=Math.floor(Date.parse(today+'T00:00:00Z')/86400000)%FUN_QUIZ.length,q=FUN_QUIZ[idx];document.getElementById('quizQuestion').textContent=q.q;const root=document.getElementById('quizOptions');root.innerHTML='';q.a.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a;b.disabled=d.quizDate===today;b.onclick=()=>{const fresh=funLoad();if(fresh.quizDate===today)return;fresh.quizDate=today;funSave(fresh);if(i===q.c){addFunPoints(10);document.getElementById('quizResult').textContent='✅ सही जवाब! +10 Fun Points'}else document.getElementById('quizResult').textContent='आज का सवाल पूरा हुआ। कल फिर कोशिश करना!';root.querySelectorAll('button').forEach(x=>x.disabled=true)};root.appendChild(b)});if(d.quizDate===today){root.querySelectorAll('button').forEach(x=>x.disabled=true);document.getElementById('quizResult').textContent='आज का quiz पूरा हो गया।'}else document.getElementById('quizResult').textContent=''}
+function renderNumberHunt(d,today){const root=document.getElementById('numberOptions');root.innerHTML='';const target=(Math.floor(Date.parse(today+'T00:00:00Z')/86400000)%5)+1,st=d.numberDate===today?d.numberState:{tries:0,done:false};for(let i=1;i<=5;i++){const b=document.createElement('button');b.textContent=String(i);b.disabled=!!st.done;b.onclick=()=>{const fresh=funLoad();if(fresh.numberDate!==today)fresh.numberState={tries:0,done:false};const state=fresh.numberState;if(state.done)return;state.tries++;if(i===target){state.done=true;addFunPoints(15);document.getElementById('numberResult').textContent='🎯 सही नंबर! +15 Fun Points'}else if(state.tries>=3){state.done=true;document.getElementById('numberResult').textContent='आज के chances पूरे हुए। कल फिर खेलना!'}else document.getElementById('numberResult').textContent='फिर कोशिश करो · '+(3-state.tries)+' chances बाकी';fresh.numberDate=today;fresh.numberState=state;funSave(fresh);root.querySelectorAll('button').forEach(x=>x.disabled=state.done)};root.appendChild(b)}if(st.done){root.querySelectorAll('button').forEach(x=>x.disabled=true);document.getElementById('numberResult').textContent='आज का Number Hunt पूरा हो गया।'}else document.getElementById('numberResult').textContent='3 chances बाकी'}
+function renderFunWeek(d,today){const root=document.getElementById('funWeekActivity');if(!root)return;const base=new Date(today+'T12:00:00Z');root.innerHTML=Array.from({length:7},(_,i)=>{const dt=new Date(base);dt.setUTCDate(base.getUTCDate()-6+i);const key=dt.toISOString().slice(0,10),v=Number((d.history||{})[key]||0);return '<div class="fun-day '+(v?'done':'')+'">'+dt.toLocaleDateString('en-IN',{weekday:'short',timeZone:'UTC'})+'<br>'+v+'</div>'}).join('')}
+
 </script>
 
 <script>
