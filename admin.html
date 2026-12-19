@@ -76,6 +76,43 @@ main{width:min(820px,100%);margin:auto;padding:22px 15px calc(32px + env(safe-ar
 </main>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();}
+
+function switchAdminView(view){
+ const dash=view==="dashboard";
+ document.getElementById("dashboardView").hidden=!dash;
+ document.getElementById("profileView").hidden=dash;
+ document.getElementById("dashboardTab").classList.toggle("active",dash);
+ document.getElementById("profileTab").classList.toggle("active",!dash);
+}
+async function searchAdminUser(event){
+ event.preventDefault();
+ const id=document.getElementById("profileUserId").value.trim();
+ const status=document.getElementById("profileStatus");
+ const result=document.getElementById("profileResult");
+ const button=document.getElementById("profileSearchButton");
+ if(!/^\\d{5,20}$/.test(id)){status.textContent="Valid Telegram User ID डालें।";result.hidden=true;return;}
+ button.disabled=true;status.textContent="User report load हो रही है…";result.hidden=true;
+ try{
+  const initData=window.Telegram?.WebApp?.initData||"";
+  const response=await fetch("/api/admin/user/"+encodeURIComponent(id),{method:"POST",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:"{}"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"User report नहीं मिली।");
+  const u=data.user;result.replaceChildren();
+  const title=document.createElement("div");title.style.cssText="font-weight:900;font-size:15px;margin-top:14px";title.textContent=(u.name||"Telegram User")+(u.username?" · @"+u.username:"");result.append(title);
+  const sub=document.createElement("div");sub.style.cssText="font-size:11px;color:var(--muted);margin-top:4px";sub.textContent="ID: "+u.id+" · Joined: "+(u.joined_at||"—");result.append(sub);
+  const grid=document.createElement("div");grid.className="profilegrid";
+  [["Today verified ads",u.verified_today],["Today pending",u.pending_today],["Today rejected",u.rejected_today],["All verified ads",u.verified_ads],["All pending",u.pending_total],["All rejected",u.rejected_total],["Wallet balance",Number(u.wallet_balance||0).toLocaleString("en-IN")+" coins"],["Verified referrals",u.verified_referrals]].forEach(([label,value])=>{const card=document.createElement("div");card.className="profilemetric";const small=document.createElement("small");small.textContent=label;const strong=document.createElement("strong");strong.textContent=String(value??0);card.append(small,strong);grid.append(card);});
+  result.append(grid);
+  const lists=document.createElement("div");lists.className="profilelist";
+  const section=(heading,rows,format,empty)=>{const h=document.createElement("h3");h.textContent=heading;lists.append(h);if(rows?.length){rows.forEach(row=>{const line=document.createElement("div");line.className="profileline";line.textContent=format(row);lists.append(line);});}else{const line=document.createElement("div");line.className="profileline";line.textContent=empty;lists.append(line);}};
+  section("📺 Ad History · latest 50",data.ads,x=>"#"+x.id+" · "+x.status.toUpperCase()+" · "+x.provider+" · "+x.event_type+" · "+x.received_at+(x.verified_at?" · Verified: "+x.verified_at:""),"No ad events found.");
+  section("👥 Referral History · latest 100",data.referrals,x=>x.name+" · ID "+x.id+" · "+x.status.toUpperCase()+" · "+x.verified_ads+"/1 verified ads · "+x.joined_at,"No referrals found.");
+  section("💰 Wallet Transaction History · latest 100",data.transactions,x=>(Number(x.amount)>=0?"+":"")+Number(x.amount).toLocaleString("en-IN")+" coins · "+x.type+" · "+x.note+" · "+x.created_at,"No wallet transactions.");
+  const note=document.createElement("p");note.style.cssText="font-size:10px;color:var(--muted);margin-top:12px";note.textContent="Verified का मतलब Monetag valued impression postback मिला। यह पूरे ad को देखने का प्रमाण नहीं है।";lists.append(note);
+  result.append(lists);result.hidden=false;status.textContent="✓ User report loaded.";
+ }catch(error){status.textContent=error.message||"Could not load user report.";}
+ finally{button.disabled=false;}
+}
 async function loadAdmin(){
  const status=document.getElementById('status'),content=document.getElementById('content');
  status.textContent='Connecting securely to EARNOVA…';content.hidden=true;
@@ -143,7 +180,7 @@ async function loadAdmin(){
   });
   document.getElementById('empty').hidden=users.length!==0;
   status.textContent='✓ Owner access verified · Data loaded successfully.';
-  content.hidden=false;
+  content.hidden=false;document.getElementById('adminNav').hidden=false;switchAdminView('dashboard');
  }catch(error){status.textContent=error.message||'Could not load admin data.';}
 }
 async function sendBroadcast(){
