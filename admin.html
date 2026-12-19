@@ -52,6 +52,16 @@ main{width:min(820px,100%);margin:auto;padding:22px 15px calc(32px + env(safe-ar
  <div id="status">Verifying Telegram session…</div>
  <section id="content" hidden>
   <div class="stat"><div class="statlabel">Total Users</div><div class="statvalue" id="totalUsers">—</div><div class="statfoot">Registered EARNOVA members</div></div>
+  <section class="tablebox" style="padding:15px;margin-bottom:18px">
+   <div class="sectionhead" style="margin:0 0 10px"><h2>📢 Broadcast Message</h2><span class="count">ALL USERS</span></div>
+   <label for="broadcastMessage" style="display:block;font-size:12px;font-weight:800;margin-bottom:7px">Message to send in Telegram Bot Chat</label>
+   <textarea id="broadcastMessage" maxlength="4000" rows="5" placeholder="अपना मैसेज यहां लिखें…" style="width:100%;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;font-size:13px;color:var(--ink)"></textarea>
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
+    <small style="color:var(--muted)">यह मैसेज सभी registered users को जाएगा।</small>
+    <button id="broadcastButton" class="refresh" onclick="sendBroadcast()">📢 Send to All Users</button>
+   </div>
+   <div id="broadcastStatus" role="status" style="display:none;margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px"></div>
+  </section>
   <div class="sectionhead"><h2>All Users</h2><span class="count" id="memberCount">0 MEMBERS</span></div>
   <div class="tablebox">
    <div class="tabletop"><strong>User Details</strong><span>Tap a user to view details</span></div>
@@ -131,6 +141,34 @@ async function loadAdmin(){
   status.textContent='✓ Owner access verified · Data loaded successfully.';
   content.hidden=false;
  }catch(error){status.textContent=error.message||'Could not load admin data.';}
+}
+async function sendBroadcast(){
+ const box=document.getElementById('broadcastMessage');
+ const button=document.getElementById('broadcastButton');
+ const status=document.getElementById('broadcastStatus');
+ const message=box.value.trim();
+ if(!message){alert('पहले मैसेज लिखें।');return;}
+ if(!confirm('यह मैसेज सभी registered Mini App users को Telegram पर भेजा जाएगा। क्या भेजना है?'))return;
+ const initData=window.Telegram?.WebApp?.initData||'';
+ if(!initData){alert('Admin Panel को Telegram Mini App से खोलें।');return;}
+ button.disabled=true;status.style.display='block';status.textContent='Broadcast शुरू हो रहा है…';
+ try{
+  const response=await fetch('/api/admin/broadcast',{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:JSON.stringify({message})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Broadcast शुरू नहीं हुआ।');
+  status.textContent='Broadcast शुरू हो गया है…';
+  const campaignId=data.campaign_id;
+  const poll=async()=>{
+   const r=await fetch('/api/admin/broadcast/'+campaignId,{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:'{}'});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(d.error||'Status नहीं मिल पाया।');
+   const c=d.campaign;
+   status.textContent='Status: '+(c.status==='completed'?'Completed':c.status)+' · Total: '+c.total+' · Sent: '+c.sent+' · Failed: '+c.failed;
+   if(c.status==='sending')setTimeout(()=>poll().catch(e=>status.textContent=e.message),2000);
+   else button.disabled=false;
+  };
+  await poll();
+ }catch(error){status.textContent=error.message||'Broadcast में समस्या आई।';button.disabled=false;}
 }
 loadAdmin();
 </script>
