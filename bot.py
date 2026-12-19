@@ -114,6 +114,11 @@ CREATE TABLE IF NOT EXISTS broadcast_campaigns (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     completed_at TIMESTAMPTZ
 );
+CREATE TABLE IF NOT EXISTS broadcast_campaign_recipients (
+    campaign_id BIGINT NOT NULL REFERENCES broadcast_campaigns(id) ON DELETE CASCADE,
+    telegram_user_id BIGINT NOT NULL REFERENCES app_users(telegram_user_id),
+    PRIMARY KEY (campaign_id, telegram_user_id)
+);
 """
 
 def database_url():
@@ -818,6 +823,15 @@ def api_admin_summary():
             return jsonify(error="Not authorized"), 403
         with db_connect() as conn:
             total_users = conn.execute("SELECT COUNT(*)::int AS n FROM app_users").fetchone()["n"]
+            ad_stats = conn.execute(
+                """SELECT COUNT(*)::int AS total,
+                          COUNT(*) FILTER (WHERE status='verified')::int AS verified,
+                          COUNT(*) FILTER (WHERE status='pending')::int AS pending,
+                          COUNT(*) FILTER (WHERE status='rejected')::int AS rejected
+                   FROM ad_events
+                   WHERE (received_at AT TIME ZONE 'Asia/Kolkata')::date =
+                         (NOW() AT TIME ZONE 'Asia/Kolkata')::date"""
+            ).fetchone()
             rows = conn.execute(
                 """SELECT u.telegram_user_id,
                           COALESCE(NULLIF(u.first_name,''), NULLIF(u.username,''), 'Telegram user') AS name,
@@ -848,7 +862,9 @@ def api_admin_summary():
                    ) a ON a.telegram_user_id=u.telegram_user_id
                    ORDER BY u.created_at DESC"""
             ).fetchall()
-        return jsonify(ok=True, total_users=total_users, users=[
+        return jsonify(ok=True, total_users=total_users,
+            ad_stats={key:int(ad_stats[key] or 0) for key in ("total","verified","pending","rejected")},
+            users=[
             {"id": int(row["telegram_user_id"]), "name": row["name"],
              "wallet_balance": str(Decimal(row["wallet_balance"]).quantize(Decimal("0.01"))),
              "referrals": int(row["referrals"]),
@@ -867,11 +883,15 @@ def api_admin_summary():
 
 
 def _run_broadcast_campaign(campaign_id):
-    """Send one owner-approved broadcast to every registered Mini App user."""
+    """Send an approved message only to the recipients selected by the admin."""
     try:
         with db_connect() as conn:
             recipients = conn.execute(
-                "SELECT telegram_user_id FROM app_users ORDER BY created_at ASC"
+                """SELECT r.telegram_user_id
+                   FROM broadcast_campaign_recipients r
+                   WHERE r.campaign_id=%s
+                   ORDER BY r.telegram_user_id""",
+                (campaign_id,)
             ).fetchall()
             conn.execute(
                 "UPDATE broadcast_campaigns SET total_count=%s WHERE id=%s",
@@ -883,7 +903,7 @@ def _run_broadcast_campaign(campaign_id):
             ).fetchone()["message"]
         sent = failed = 0
         for recipient in recipients:
-            if send_telegram_message(int(recipient["telegram_user_id"]), message):
+            if send_telegram_message(int(recipient["telegram_user_id"]), message, bot_token=os.getenv("ADMIN_BOT_TOKEN", "").strip()):
                 sent += 1
             else:
                 failed += 1
@@ -929,29 +949,52 @@ def api_admin_broadcast():
         _authenticate_admin_request()
         data = request.get_json(silent=True) or {}
         message = str(data.get("message", "")).strip()
+        recipient_ids = data.get("recipient_ids")
         if not message:
             return jsonify(error="Please enter a message."), 400
         if len(message) > 4000:
             return jsonify(error="Message must be 4000 characters or fewer."), 400
+        if not isinstance(recipient_ids, list) or not recipient_ids:
+            return jsonify(error="Select at least one recipient."), 400
+        try:
+            selected_ids = list(dict.fromkeys(int(value) for value in recipient_ids))
+        except (TypeError, ValueError):
+            return jsonify(error="Recipient list contains an invalid Telegram ID."), 400
+        if len(selected_ids) > 5000 or any(value <= 0 for value in selected_ids):
+            return jsonify(error="Recipient selection is invalid or too large."), 400
         with db_connect() as conn:
             active = conn.execute(
                 "SELECT id FROM broadcast_campaigns WHERE status='sending' LIMIT 1"
             ).fetchone()
             if active:
                 return jsonify(error="A broadcast is already running.", campaign_id=int(active["id"])), 409
+            registered = conn.execute(
+                "SELECT telegram_user_id FROM app_users WHERE telegram_user_id = ANY(%s)",
+                (selected_ids,)
+            ).fetchall()
+            registered_ids = {int(row["telegram_user_id"]) for row in registered}
+            if registered_ids != set(selected_ids):
+                return jsonify(error="Some selected users are no longer registered. Refresh the user list."), 400
             campaign = conn.execute(
                 """INSERT INTO broadcast_campaigns(message,status)
                    VALUES (%s,'sending') RETURNING id""",
                 (message,)
             ).fetchone()
             campaign_id = int(campaign["id"])
+            for recipient_id in selected_ids:
+                conn.execute(
+                    """INSERT INTO broadcast_campaign_recipients(campaign_id,telegram_user_id)
+                       VALUES (%s,%s)""",
+                    (campaign_id, recipient_id)
+                )
         threading.Thread(
             target=_run_broadcast_campaign,
             args=(campaign_id,),
             name=f"broadcast-{campaign_id}",
             daemon=True
         ).start()
-        return jsonify(ok=True, campaign_id=campaign_id, status="sending"), 202
+        return jsonify(ok=True, campaign_id=campaign_id, status="sending",
+                       recipient_count=len(selected_ids)), 202
     except PermissionError as exc:
         return jsonify(error=str(exc)), 403
     except RuntimeError:
@@ -959,8 +1002,8 @@ def api_admin_broadcast():
     except ValueError as exc:
         return jsonify(error=str(exc)), 401
     except Exception:
-        app.logger.exception("Could not start broadcast")
-        return jsonify(error="Could not start broadcast."), 503
+        app.logger.exception("Could not start selected-user message campaign")
+        return jsonify(error="Could not start message campaign."), 503
 
 
 @app.post("/api/admin/broadcast/<int:campaign_id>")
