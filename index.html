@@ -110,7 +110,7 @@ footer{text-align:center;color:#94a3b8;font-size:10px;margin-top:24px}
 
 
 /* Daily Fun Zone */
-.fun-hero{background:linear-gradient(135deg,#1d4ed8,#60a5fa);color:#fff;border-radius:20px;padding:18px;margin:8px 0 14px}.fun-hero h1{color:#fff;font-size:22px;margin:0 0 5px}.fun-hero p{color:#dbeafe;font-size:12px;margin:0}.fun-score{font-size:27px;font-weight:900;margin-top:12px}.fun-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.fun-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}.fun-card h3{font-size:14px;margin:0 0 5px}.fun-card p{font-size:11px;color:var(--muted);line-height:1.45;margin:0 0 10px}.fun-btn{width:100%;border:0;border-radius:11px;background:var(--blue);color:#fff;padding:11px 9px;font-size:12px;font-weight:850}.fun-btn:disabled{opacity:.45}.fun-result{font-size:12px;font-weight:750;color:#1d4ed8;min-height:18px;margin-top:8px;line-height:1.4}.fun-options{display:grid;grid-template-columns:1fr 1fr;gap:7px}.fun-options button{border:1px solid #dbeafe;background:#eff6ff;color:#1d4ed8;border-radius:10px;padding:10px 5px;font-size:11px;font-weight:750}.fun-options button:disabled{opacity:.5}.fun-streak{display:flex;justify-content:space-between;gap:5px;margin-top:10px}.fun-day{flex:1;text-align:center;background:#f1f5f9;border-radius:9px;padding:8px 2px;font-size:10px;color:#64748b}.fun-day.done{background:#dbeafe;color:#1d4ed8;font-weight:850}.fun-note{font-size:10px;color:#64748b;line-height:1.5;margin:12px 2px
+.fun-hero{background:linear-gradient(135deg,#1d4ed8,#60a5fa);color:#fff;border-radius:20px;padding:18px;margin:8px 0 14px}.fun-hero h1{color:#fff;font-size:22px;margin:0 0 5px}.fun-hero p{color:#dbeafe;font-size:12px;margin:0}.fun-score{font-size:27px;font-weight:900;margin-top:12px}.fun-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.fun-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}.fun-card h3{font-size:14px;margin:0 0 5px}.fun-card p{font-size:11px;color:var(--muted);line-height:1.45;margin:0 0 10px}.fun-btn{width:100%;border:0;border-radius:11px;background:var(--blue);color:#fff;padding:11px 9px;font-size:12px;font-weight:850}.fun-btn:disabled{opacity:.45}.fun-result{font-size:12px;font-weight:750;color:#1d4ed8;min-height:18px;margin-top:8px;line-height:1.4}.fun-options{display:grid;grid-template-columns:1fr 1fr;gap:7px}.fun-options button{border:1px solid #dbeafe;background:#eff6ff;color:#1d4ed8;border-radius:10px;padding:10px 5px;font-size:11px;font-weight:750}.fun-options button:disabled{opacity:.5}.fun-streak{display:flex;justify-content:space-between;gap:5px;margin-top:10px}.fun-day{flex:1;text-align:center;background:#f1f5f9;border-radius:9px;padding:8px 2px;font-size:10px;color:#64748b}.fun-day.done{background:#dbeafe;color:#1d4ed8;font-weight:850}.fun-note{font-size:10px;color:#64748b;line-height:1.5;margin:12px 2px}
 </style>
 </head>
 <body>
@@ -283,10 +283,12 @@ function showPage(page){
  document.getElementById('otherPage').hidden=home;
  document.getElementById('tasksScreen').hidden=page!=='tasks';
  document.getElementById('leaderboardScreen').hidden=page!=='leaderboard';
- document.getElementById('basicOtherScreen').hidden=!['wallet','profile'].includes(page);
+ document.getElementById('basicOtherScreen').hidden=!['wallet','profile','fun'].includes(page);
  document.getElementById('walletScreen').hidden=page!=='wallet';
  document.getElementById('profileScreen').hidden=page!=='profile';
+ document.getElementById('funScreen').hidden=page!=='fun';
  if(page==='wallet') updateWithdrawCountdown();
+ if(page==='fun') initFunZone();
  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  window.scrollTo({top:0,behavior:'smooth'});
 }
