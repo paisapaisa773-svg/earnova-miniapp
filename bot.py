@@ -601,6 +601,61 @@ def telegram_webhook():
         app.logger.exception("Telegram /start update failed")
     return jsonify(ok=True)
 
+def _admin_user_profile_text(target_user_id):
+    """Build a compact owner-only report from provider-verified ad events."""
+    with db_connect() as conn:
+        p = conn.execute(
+            """SELECT u.telegram_user_id,
+                      COALESCE(NULLIF(u.first_name,''),NULLIF(u.username,''),'Telegram user') AS name,
+                      u.username,u.created_at,u.last_seen_at,
+                      COALESCE((SELECT SUM(amount) FROM wallet_transactions w WHERE w.telegram_user_id=u.telegram_user_id),0) AS wallet_balance,
+                      (SELECT COUNT(*)::int FROM ad_events e WHERE e.telegram_user_id=u.telegram_user_id AND e.status='verified') AS verified_total,
+                      (SELECT COUNT(*)::int FROM ad_events e WHERE e.telegram_user_id=u.telegram_user_id AND e.status='verified' AND e.event_type='impression' AND (e.verified_at AT TIME ZONE 'Asia/Kolkata')::date=(NOW() AT TIME ZONE 'Asia/Kolkata')::date) AS verified_today,
+                      (SELECT COUNT(*)::int FROM ad_events e WHERE e.telegram_user_id=u.telegram_user_id AND e.status='pending' AND (e.received_at AT TIME ZONE 'Asia/Kolkata')::date=(NOW() AT TIME ZONE 'Asia/Kolkata')::date) AS pending_today,
+                      (SELECT COUNT(*)::int FROM ad_events e WHERE e.telegram_user_id=u.telegram_user_id AND e.status='rejected' AND (e.received_at AT TIME ZONE 'Asia/Kolkata')::date=(NOW() AT TIME ZONE 'Asia/Kolkata')::date) AS rejected_today,
+                      (SELECT COUNT(*)::int FROM ad_events e WHERE e.telegram_user_id=u.telegram_user_id AND e.status='pending') AS pending_total,
+                      (SELECT COUNT(*)::int FROM ad_events e WHERE e.telegram_user_id=u.telegram_user_id AND e.status='rejected') AS rejected_total,
+                      (SELECT COUNT(*)::int FROM referrals r WHERE r.inviter_telegram_id=u.telegram_user_id) AS referrals_total,
+                      (SELECT COUNT(*)::int FROM referrals r WHERE r.inviter_telegram_id=u.telegram_user_id AND r.status='verified') AS referrals_verified,
+                      (SELECT COUNT(*)::int FROM task_claims t WHERE t.telegram_user_id=u.telegram_user_id AND t.revoked_at IS NULL) AS tasks_done
+               FROM app_users u WHERE u.telegram_user_id=%s""", (target_user_id,)
+        ).fetchone()
+        if not p:
+            return "❌ इस Telegram ID का यूज़र नहीं मिला।"
+        ads = conn.execute(
+            """SELECT id,status,provider,event_type,reward_amount,
+                      to_char(received_at AT TIME ZONE 'Asia/Kolkata','DD Mon · HH12:MI AM') AS event_time
+               FROM ad_events WHERE telegram_user_id=%s ORDER BY received_at DESC LIMIT 12""",
+            (target_user_id,)
+        ).fetchall()
+    joined=p["created_at"].strftime("%d %b %Y") if p["created_at"] else "—"
+    last=p["last_seen_at"].strftime("%d %b %I:%M %p") if p["last_seen_at"] else "—"
+    lines=[
+        "👤 EARNOVA USER PROFILE","━━━━━━━━━━━━━━━━━━",
+        "Name: "+str(p["name"]),
+        "Username: @"+str(p["username"]) if p["username"] else "Username: —",
+        "Telegram ID: "+str(p["telegram_user_id"]),
+        "Joined: "+joined+" · Last active: "+last,"",
+        "📺 ADS (IST)","Today verified: "+str(p["verified_today"]),
+        "Today pending: "+str(p["pending_today"]),
+        "Today rejected: "+str(p["rejected_today"]),
+        "All-time verified: "+str(p["verified_total"]),
+        "All-time pending: "+str(p["pending_total"]),
+        "All-time rejected: "+str(p["rejected_total"]),"",
+        "💰 WALLET & ACTIVITY",
+        "Wallet: "+str(Decimal(p["wallet_balance"]).quantize(Decimal("0.01")))+" coins",
+        "Referrals: "+str(p["referrals_total"])+" total / "+str(p["referrals_verified"])+" verified",
+        "Tasks completed: "+str(p["tasks_done"]),"",
+        "🕘 RECENT AD EVENTS (latest 12)"
+    ]
+    for ad in ads:
+        lines.append("#"+str(ad["id"])+" · "+str(ad["status"]).upper()+" · "+str(ad["event_time"])+" · "+str(ad["provider"])+" · "+str(ad["event_type"] or "—")+" · "+str(ad["reward_amount"])+" coins")
+    if not ads:
+        lines.append("No ad events found.")
+    lines.extend(["","⚠️ Verified का मतलब Monetag valued impression postback मिला। यह पूरे ad को देखने का प्रमाण नहीं है।"])
+    return "\n".join(lines)
+
+
 @app.post("/telegram/admin-webhook")
 def admin_telegram_webhook():
     expected = admin_telegram_webhook_secret()
@@ -657,6 +712,35 @@ def admin_telegram_webhook():
     if chat.get("type") == "private" and user.get("id") and str(user.get("id")) == os.getenv("ADMIN_TELEGRAM_ID", "7691713278"):
         command = text_value.split()[0].split("@")[0] if text_value else ""
         admin_token = os.getenv("ADMIN_BOT_TOKEN", "").strip()
+        keyboard = {"keyboard":[[{"text":"👤 User Profile"},{"text":"👥 Referrals"}],[{"text":"🏆 Leaderboard"},{"text":"/help"}]],"resize_keyboard":True}
+        if text_value == "👤 User Profile":
+            send_telegram_message(user["id"], "👤 User Profile\\nअब Telegram User ID भेजें, जैसे 9298217535।\\nया /user 9298217535 लिखें।", keyboard, bot_token=admin_token)
+            return jsonify(ok=True)
+        if text_value == "👥 Referrals":
+            command = "/referrals"
+        elif text_value == "🏆 Leaderboard":
+            command = "/leaderboard"
+        if command == "/start":
+            send_telegram_message(user["id"], "🛡️ EARNOVA Admin Menu\\nनीचे User Profile दबाकर यूज़र की रिपोर्ट देखो।\\nDirect: /user <telegram_id>", keyboard, bot_token=admin_token)
+            return jsonify(ok=True)
+        if command == "/user":
+            parts = text_value.split()
+            if len(parts) != 2 or not parts[1].isdigit() or not (5 <= len(parts[1]) <= 20):
+                send_telegram_message(user["id"], "Format: /user 9298217535", keyboard, bot_token=admin_token)
+            else:
+                try:
+                    send_telegram_message(user["id"], _admin_user_profile_text(int(parts[1])), keyboard, bot_token=admin_token)
+                except Exception:
+                    app.logger.exception("Admin user profile lookup failed")
+                    send_telegram_message(user["id"], "❌ Profile load नहीं हो पाया।", keyboard, bot_token=admin_token)
+            return jsonify(ok=True)
+        if text_value.isdigit() and 5 <= len(text_value) <= 20:
+            try:
+                send_telegram_message(user["id"], _admin_user_profile_text(int(text_value)), keyboard, bot_token=admin_token)
+            except Exception:
+                app.logger.exception("Admin user profile lookup failed")
+                send_telegram_message(user["id"], "❌ Profile load नहीं हो पाया।", keyboard, bot_token=admin_token)
+            return jsonify(ok=True)
         if command == "/referrals":
             try:
                 with db_connect() as conn:
