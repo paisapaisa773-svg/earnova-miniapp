@@ -903,7 +903,7 @@ def _run_broadcast_campaign(campaign_id):
             ).fetchone()["message"]
         sent = failed = 0
         for recipient in recipients:
-            if send_telegram_message(int(recipient["telegram_user_id"]), message, bot_token=os.getenv("ADMIN_BOT_TOKEN", "").strip()):
+            if send_telegram_message(int(recipient["telegram_user_id"]), message):
                 sent += 1
             else:
                 failed += 1
