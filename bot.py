@@ -104,6 +104,16 @@ CREATE TABLE IF NOT EXISTS task_claims (
     UNIQUE (telegram_user_id, task_key)
 );
 ALTER TABLE task_claims ADD COLUMN IF NOT EXISTS revoked_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS broadcast_campaigns (
+    id BIGSERIAL PRIMARY KEY,
+    message TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'sending' CHECK (status IN ('sending','completed','failed')),
+    total_count INTEGER NOT NULL DEFAULT 0,
+    sent_count INTEGER NOT NULL DEFAULT 0,
+    failed_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ
+);
 """
 
 def database_url():
@@ -854,6 +864,134 @@ def api_admin_summary():
     except Exception:
         app.logger.exception("Admin summary request failed")
         return jsonify(error="Could not load admin data"), 503
+
+
+def _run_broadcast_campaign(campaign_id):
+    """Send one owner-approved broadcast to every registered Mini App user."""
+    try:
+        with db_connect() as conn:
+            recipients = conn.execute(
+                "SELECT telegram_user_id FROM app_users ORDER BY created_at ASC"
+            ).fetchall()
+            conn.execute(
+                "UPDATE broadcast_campaigns SET total_count=%s WHERE id=%s",
+                (len(recipients), campaign_id)
+            )
+            message = conn.execute(
+                "SELECT message FROM broadcast_campaigns WHERE id=%s",
+                (campaign_id,)
+            ).fetchone()["message"]
+        sent = failed = 0
+        for recipient in recipients:
+            if send_telegram_message(int(recipient["telegram_user_id"]), message):
+                sent += 1
+            else:
+                failed += 1
+            with db_connect() as conn:
+                conn.execute(
+                    """UPDATE broadcast_campaigns
+                       SET sent_count=%s, failed_count=%s WHERE id=%s""",
+                    (sent, failed, campaign_id)
+                )
+            time.sleep(0.05)
+        with db_connect() as conn:
+            conn.execute(
+                """UPDATE broadcast_campaigns SET status='completed',completed_at=NOW()
+                   WHERE id=%s""",
+                (campaign_id,)
+            )
+    except Exception:
+        app.logger.exception("Broadcast campaign %s failed", campaign_id)
+        try:
+            with db_connect() as conn:
+                conn.execute(
+                    "UPDATE broadcast_campaigns SET status='failed',completed_at=NOW() WHERE id=%s",
+                    (campaign_id,)
+                )
+        except Exception:
+            app.logger.exception("Could not mark broadcast campaign failed")
+
+
+def _authenticate_admin_request():
+    admin_token = os.getenv("ADMIN_BOT_TOKEN", "").strip()
+    if not admin_token:
+        raise RuntimeError("Admin bot is not configured")
+    user, _ = authenticated_user(bot_token=admin_token)
+    configured_admin = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
+    if not configured_admin or str(user.get("id", "")) != configured_admin:
+        raise PermissionError("Not authorized")
+
+
+@app.post("/api/admin/broadcast")
+def api_admin_broadcast():
+    try:
+        ensure_schema()
+        _authenticate_admin_request()
+        data = request.get_json(silent=True) or {}
+        message = str(data.get("message", "")).strip()
+        if not message:
+            return jsonify(error="Please enter a message."), 400
+        if len(message) > 4000:
+            return jsonify(error="Message must be 4000 characters or fewer."), 400
+        with db_connect() as conn:
+            active = conn.execute(
+                "SELECT id FROM broadcast_campaigns WHERE status='sending' LIMIT 1"
+            ).fetchone()
+            if active:
+                return jsonify(error="A broadcast is already running.", campaign_id=int(active["id"])), 409
+            campaign = conn.execute(
+                """INSERT INTO broadcast_campaigns(message,status)
+                   VALUES (%s,'sending') RETURNING id""",
+                (message,)
+            ).fetchone()
+            campaign_id = int(campaign["id"])
+        threading.Thread(
+            target=_run_broadcast_campaign,
+            args=(campaign_id,),
+            name=f"broadcast-{campaign_id}",
+            daemon=True
+        ).start()
+        return jsonify(ok=True, campaign_id=campaign_id, status="sending"), 202
+    except PermissionError as exc:
+        return jsonify(error=str(exc)), 403
+    except RuntimeError:
+        return jsonify(error="Admin authentication setup is incomplete"), 503
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 401
+    except Exception:
+        app.logger.exception("Could not start broadcast")
+        return jsonify(error="Could not start broadcast."), 503
+
+
+@app.post("/api/admin/broadcast/<int:campaign_id>")
+def api_admin_broadcast_status(campaign_id):
+    try:
+        ensure_schema()
+        _authenticate_admin_request()
+        with db_connect() as conn:
+            campaign = conn.execute(
+                """SELECT id,status,total_count,sent_count,failed_count,created_at,completed_at
+                   FROM broadcast_campaigns WHERE id=%s""",
+                (campaign_id,)
+            ).fetchone()
+        if not campaign:
+            return jsonify(error="Broadcast not found."), 404
+        return jsonify(ok=True, campaign={
+            "id": int(campaign["id"]), "status": campaign["status"],
+            "total": int(campaign["total_count"]), "sent": int(campaign["sent_count"]),
+            "failed": int(campaign["failed_count"]),
+            "created_at": campaign["created_at"].isoformat(),
+            "completed_at": campaign["completed_at"].isoformat() if campaign["completed_at"] else None
+        })
+    except PermissionError as exc:
+        return jsonify(error=str(exc)), 403
+    except RuntimeError:
+        return jsonify(error="Admin authentication setup is incomplete"), 503
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 401
+    except Exception:
+        app.logger.exception("Could not read broadcast status")
+        return jsonify(error="Could not load broadcast status."), 503
 
 
 @app.post("/api/admin/user/<int:target_user_id>")
