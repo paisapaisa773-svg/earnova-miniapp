@@ -114,7 +114,7 @@ function updateSelectedCount(){document.getElementById('selectedCount').textCont
 async function searchAdminUser(event){
  event.preventDefault();
  const id=document.getElementById('profileUserId').value.trim(),status=document.getElementById('profileStatus'),result=document.getElementById('profileResult'),button=document.getElementById('profileSearchButton');
- if(!/^\\d{5,20}$/.test(id)){status.textContent='Valid Telegram User ID डालें।';result.hidden=true;return;}
+ if(!/^[0-9]{5,20}$/.test(id)){status.textContent='Valid Telegram User ID डालें।';result.hidden=true;return;}
  button.disabled=true;status.textContent='User report load हो रही है…';result.hidden=true;
  try{
   const initData=tg?.initData||'';
