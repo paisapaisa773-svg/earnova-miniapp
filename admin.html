@@ -40,7 +40,7 @@ main{width:min(820px,100%);margin:auto;padding:22px 15px calc(32px + env(safe-ar
 .historyrow:last-child{border-bottom:0}
 .useritem{cursor:pointer}
 @media(min-width:650px){main{padding-left:22px;padding-right:22px}.stat{padding:22px}.statvalue{font-size:44px}}
-</style>
+.adminnav{display:flex;gap:8px;margin:0 0 16px}.adminnav button{flex:1;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:11px;padding:12px;font-weight:850}.adminnav button.active{background:var(--blue);color:#fff}.profilepanel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px}.profileform{display:flex;gap:8px;margin-top:12px}.profileform input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}.profilegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}.profilemetric{background:#f4f7fc;border-radius:10px;padding:11px}.profilemetric small{display:block;color:var(--muted);font-size:10px}.profilemetric strong{display:block;font-size:20px;margin-top:4px}.profilelist{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.profilelist h3{font-size:13px;margin:12px 0 7px;color:var(--blue-dark)}.profileline{font-size:11px;padding:8px 0;border-bottom:1px solid #edf0f5;overflow-wrap:anywhere}</style>
 </head>
 <body>
 <main>
@@ -50,7 +50,9 @@ main{width:min(820px,100%);margin:auto;padding:22px 15px calc(32px + env(safe-ar
  </header>
  <div class="banner"><div><strong>Dashboard Overview</strong><small>Manage users, earnings and referrals</small></div><span class="live">● SECURE</span></div>
  <div id="status">Verifying Telegram session…</div>
+ <nav class="adminnav" id="adminNav" hidden><button id="dashboardTab" class="active" onclick="switchAdminView(&quot;dashboard&quot;)">📊 Dashboard</button><button id="profileTab" onclick="switchAdminView(&quot;profile&quot;)">👤 User Profile</button></nav>
  <section id="content" hidden>
+  <div id="dashboardView">
   <div class="stat"><div class="statlabel">Total Users</div><div class="statvalue" id="totalUsers">—</div><div class="statfoot">Registered EARNOVA members</div></div>
   <section class="tablebox" style="padding:15px;margin-bottom:18px">
    <div class="sectionhead" style="margin:0 0 10px"><h2>📢 Broadcast Message</h2><span class="count">ALL USERS</span></div>
@@ -68,6 +70,8 @@ main{width:min(820px,100%);margin:auto;padding:22px 15px calc(32px + env(safe-ar
    <div id="users" class="userlist"></div>
    <div class="empty" id="empty" hidden>No member records found.</div>
   </div>
+  </div>
+  <section id="profileView" class="profilepanel" hidden><h2 style="font-size:16px;margin:0">👤 User Profile Search</h2><p style="font-size:11px;color:var(--muted)">Telegram User ID डालकर पूरी रिपोर्ट देखें।</p><form class="profileform" onsubmit="searchAdminUser(event)"><input id="profileUserId" inputmode="numeric" placeholder="जैसे 9298217535"><button class="refresh" id="profileSearchButton">Search</button></form><div id="profileStatus" style="font-size:12px;margin-top:10px;color:var(--muted)"></div><div id="profileResult" hidden></div></section>
  </section>
 </main>
 <script>
