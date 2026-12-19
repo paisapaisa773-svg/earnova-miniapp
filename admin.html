@@ -4,214 +4,192 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<title>EARNOVA Admin Panel</title>
+<title>EARNOVA Admin Control Panel</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:light;--blue:#2563eb;--blue-dark:#1747b8;--ink:#17233b;--muted:#718096;--line:#e5eaf2;--bg:#f4f7fc}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;min-height:100vh}
-main{width:min(820px,100%);margin:auto;padding:22px 15px calc(32px + env(safe-area-inset-bottom))}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
-.brand{display:flex;align-items:center;gap:11px}.mark{width:43px;height:43px;border-radius:13px;background:var(--blue);color:white;display:grid;place-items:center;font-size:21px;font-weight:900}
-.eyebrow{font-size:10px;letter-spacing:1.5px;color:var(--blue);font-weight:850}.brand h1{font-size:20px;margin:2px 0 0}.sub{color:var(--muted);font-size:11px;margin-top:3px}
-.refresh{border:0;background:var(--blue);color:white;border-radius:10px;padding:11px 13px;font-weight:800;font-size:12px}
-.banner{background:white;border:1px solid var(--line);border-radius:14px;padding:14px 15px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.banner strong{font-size:14px}.banner small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.live{white-space:nowrap;background:#eaf8ef;color:#16834a;border-radius:20px;padding:6px 9px;font-size:10px;font-weight:850}
-.stat{background:var(--blue);color:white;border-radius:16px;padding:19px;margin-bottom:20px;box-shadow:0 7px 18px #2563eb20}
-.statlabel{font-size:11px;font-weight:750;letter-spacing:.6px;opacity:.9}.statvalue{font-size:40px;line-height:1.2;font-weight:900;margin-top:7px}.statfoot{font-size:11px;opacity:.85;margin-top:4px}
-.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px;gap:10px}.sectionhead h2{font-size:16px;margin:0}.count{font-size:10px;color:var(--blue);background:#eaf1ff;padding:6px 9px;border-radius:20px;font-weight:800}
-.tablebox{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.tabletop{padding:14px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.tabletop strong{font-size:13px}.tabletop span{font-size:10px;color:var(--muted)}
-.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:510px}th{text-align:left;padding:12px 13px;color:#68758b;font-size:10px;background:#f8faff;font-weight:800}td{padding:13px;border-top:1px solid #edf0f5;font-size:12px;color:var(--ink)}td:nth-child(3),td:nth-child(4){font-weight:800;white-space:nowrap}.usercell{display:flex;align-items:center;gap:8px;font-weight:750}.avatar{width:28px;height:28px;border-radius:9px;background:#e8efff;color:var(--blue);display:grid;place-items:center;font-size:12px;font-weight:900}.coins{color:#167a55}.refpill{display:inline-block;background:#edf3ff;color:var(--blue-dark);padding:5px 9px;border-radius:20px;font-weight:850}
+:root{color-scheme:light;--blue:#2563eb;--blue2:#1747b8;--ink:#17233b;--muted:#718096;--line:#e5eaf2;--bg:#f4f7fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;min-height:100vh}
+main{width:min(820px,100%);margin:auto;padding:18px 14px 112px}
+.top{background:#102d59;color:#fff;border-radius:18px;padding:18px;margin-bottom:14px}.brand{display:flex;align-items:center;gap:12px}.mark{width:46px;height:46px;border-radius:14px;background:#fff;color:#1747b8;display:grid;place-items:center;font-size:22px;font-weight:900}.eyebrow{font-size:10px;letter-spacing:1.6px;color:#b9d2ff;font-weight:850}.brand h1{font-size:22px;margin:3px 0 0}.sub{color:#d5e3ff;font-size:11px;margin-top:4px}.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px}.refresh{border:0;background:var(--blue);color:white;border-radius:10px;padding:11px 13px;font-weight:800;font-size:12px}.top .refresh{background:#fff;color:#1747b8}
 #status{border:1px solid #dce6f8;background:#fff;color:#52627b;border-radius:10px;padding:11px 13px;font-size:12px;margin-bottom:14px}
-.empty{padding:22px;text-align:center;color:var(--muted);font-size:12px}
-.useritem{padding:13px 14px;border-top:1px solid #edf0f5;cursor:pointer}
-.useritem:first-child{border-top:0}
-.userhead{display:flex;align-items:center;gap:10px}
-.useridentity{flex:1;min-width:0}.username{font-size:13px;font-weight:800}.userid{font-size:10px;color:var(--muted);margin-top:3px}
-.userstats{display:flex;gap:12px;align-items:center;font-size:11px;font-weight:800;white-space:nowrap}
-.userdetail{display:none;margin:12px 0 0 38px;padding:12px;background:#f1f6ff;border-radius:10px;font-size:12px}
-.useritem.open .userdetail{display:block}
-.detailrow{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.detailrow span{color:#68758b}.detailrow strong{text-align:right}
-.joined{margin-top:7px;padding-top:8px;border-top:1px solid #dce6f8;color:#1747b8;font-weight:700}
-.historyblock{margin-top:12px;padding-top:10px;border-top:1px solid #dce6f8}
-.historytitle{font-weight:900;color:#1747b8;margin:10px 0 6px}
-.historyrow{padding:7px 0;border-bottom:1px solid #dce6f8;font-size:11px}
-.historyrow:last-child{border-bottom:0}
-.useritem{cursor:pointer}
+.view{display:none}.view.active{display:block}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:17px 2px 10px;gap:10px}.sectionhead h2{font-size:16px;margin:0}.count{font-size:10px;color:var(--blue);background:#eaf1ff;padding:6px 9px;border-radius:20px;font-weight:800}
+.stat{background:var(--blue);color:white;border-radius:16px;padding:19px;margin-bottom:14px;box-shadow:0 7px 18px #2563eb20}.statlabel{font-size:11px;font-weight:750;letter-spacing:.6px}.statvalue{font-size:40px;line-height:1.2;font-weight:900;margin-top:7px}.statfoot{font-size:11px;opacity:.85;margin-top:4px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.metric small{display:block;color:var(--muted);font-size:10px}.metric strong{display:block;font-size:25px;margin-top:5px}.green{color:#16834a}.amber{color:#b7791f}.red{color:#c43e4b}
+.tablebox{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}.tabletop{padding:14px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.tabletop strong{font-size:13px}.tabletop span{font-size:10px;color:var(--muted)}
+.useritem{padding:13px 14px;border-top:1px solid #edf0f5;cursor:pointer}.useritem:first-child{border-top:0}.userhead{display:flex;align-items:center;gap:10px}.avatar{width:32px;height:32px;border-radius:10px;background:#e8efff;color:var(--blue);display:grid;place-items:center;font-size:12px;font-weight:900}.useridentity{flex:1;min-width:0}.username{font-size:13px;font-weight:800}.userid{font-size:10px;color:var(--muted);margin-top:3px}.userstats{display:flex;gap:9px;align-items:center;font-size:11px;font-weight:800;white-space:nowrap}.coins{color:#167a55}.refpill{background:#edf3ff;color:var(--blue2);padding:5px 8px;border-radius:20px}.userdetail{display:none;margin:12px 0 0 42px;padding:12px;background:#f1f6ff;border-radius:10px;font-size:12px}.useritem.open .userdetail{display:block}.detailrow{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.detailrow span{color:#68758b}.detailrow strong{text-align:right}.joined{margin-top:7px;padding-top:8px;border-top:1px solid #dce6f8;color:#1747b8;font-weight:700}.historyblock{margin-top:12px;padding-top:10px;border-top:1px solid #dce6f8}.historytitle{font-weight:900;color:#1747b8;margin:10px 0 6px}.historyrow{padding:7px 0;border-bottom:1px solid #dce6f8;font-size:11px}
+.profilepanel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px}.profileform{display:flex;gap:8px;margin-top:12px}.profileform input,.searchbox{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}.profilegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}.profilemetric{background:#f4f7fc;border-radius:10px;padding:11px}.profilemetric small{display:block;color:var(--muted);font-size:10px}.profilemetric strong{display:block;font-size:20px;margin-top:4px}.profilelist{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.profilelist h3{font-size:13px;margin:12px 0 7px;color:var(--blue2)}.profileline{font-size:11px;padding:8px 0;border-bottom:1px solid #edf0f5;overflow-wrap:anywhere}
+.compose{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.compose textarea{width:100%;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;font-size:13px;color:var(--ink)}.recipient{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid #edf0f5}.recipient:last-child{border-bottom:0}.recipient input{width:19px;height:19px;accent-color:var(--blue)}.recipient .rname{font-size:12px;font-weight:800}.recipient .rid{font-size:10px;color:var(--muted);margin-top:3px}.rec-actions{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:12px 0}.rec-actions button{border:1px solid var(--line);background:#f7f9fd;border-radius:9px;padding:9px 11px;font-size:11px;font-weight:800;color:var(--blue2)}
+#broadcastStatus{display:none;margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px}.empty{padding:22px;text-align:center;color:var(--muted);font-size:12px}
+.adminnav{position:fixed;z-index:10;bottom:0;left:50%;transform:translateX(-50%);width:min(820px,100%);padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.adminnav button{border:0;background:transparent;color:var(--muted);border-radius:11px;padding:9px 3px;font-weight:800;font-size:10px}.adminnav button.active{background:#eaf1ff;color:var(--blue2)}.adminnav .ico{display:block;font-size:18px;margin-bottom:3px}
 @media(min-width:650px){main{padding-left:22px;padding-right:22px}.stat{padding:22px}.statvalue{font-size:44px}}
-.adminnav{display:flex;gap:8px;margin:0 0 16px}.adminnav button{flex:1;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:11px;padding:12px;font-weight:850}.adminnav button.active{background:var(--blue);color:#fff}.profilepanel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px}.profileform{display:flex;gap:8px;margin-top:12px}.profileform input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}.profilegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}.profilemetric{background:#f4f7fc;border-radius:10px;padding:11px}.profilemetric small{display:block;color:var(--muted);font-size:10px}.profilemetric strong{display:block;font-size:20px;margin-top:4px}.profilelist{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.profilelist h3{font-size:13px;margin:12px 0 7px;color:var(--blue-dark)}.profileline{font-size:11px;padding:8px 0;border-bottom:1px solid #edf0f5;overflow-wrap:anywhere}</style>
-</head>
-<body>
+</style>
+</head><body>
 <main>
  <header class="top">
-  <div class="brand"><div class="mark">⚡</div><div><div class="eyebrow">EARNOVA</div><h1>Admin Panel</h1><div class="sub">Users and earnings overview</div></div></div>
-  <button class="refresh" onclick="loadAdmin()"><span>↻</span> Refresh</button>
+  <div class="toprow"><div class="brand"><div class="mark">⚡</div><div><div class="eyebrow">EARNOVA</div><h1>ADMIN CONTROL PANEL</h1><div class="sub">Secure owner dashboard</div></div></div><button class="refresh" onclick="loadAdmin()">↻ Refresh</button></div>
  </header>
- <div class="banner"><div><strong>Dashboard Overview</strong><small>Manage users, earnings and referrals</small></div><span class="live">● SECURE</span></div>
  <div id="status">Verifying Telegram session…</div>
- <nav class="adminnav" id="adminNav" hidden><button id="dashboardTab" class="active" onclick="switchAdminView(&quot;dashboard&quot;)">📊 Dashboard</button><button id="profileTab" onclick="switchAdminView(&quot;profile&quot;)">👤 User Profile</button></nav>
  <section id="content" hidden>
-  <div id="dashboardView">
-  <div class="stat"><div class="statlabel">Total Users</div><div class="statvalue" id="totalUsers">—</div><div class="statfoot">Registered EARNOVA members</div></div>
-  <section class="tablebox" style="padding:15px;margin-bottom:18px">
-   <div class="sectionhead" style="margin:0 0 10px"><h2>📢 Broadcast Message</h2><span class="count">ALL USERS</span></div>
-   <label for="broadcastMessage" style="display:block;font-size:12px;font-weight:800;margin-bottom:7px">Message to send in Telegram Bot Chat</label>
-   <textarea id="broadcastMessage" maxlength="4000" rows="5" placeholder="अपना मैसेज यहां लिखें…" style="width:100%;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;font-size:13px;color:var(--ink)"></textarea>
-   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
-    <small style="color:var(--muted)">यह मैसेज सभी registered users को जाएगा।</small>
-    <button id="broadcastButton" class="refresh" onclick="sendBroadcast()">📢 Send to All Users</button>
+  <section id="dashboardView" class="view active">
+   <div class="sectionhead"><h2>Dashboard</h2><span class="count">TODAY</span></div>
+   <div class="stat"><div class="statlabel">TOTAL REGISTERED USERS</div><div class="statvalue" id="totalUsers">—</div><div class="statfoot">Registered EARNOVA members</div></div>
+   <div class="cards">
+    <div class="metric"><small>Total Ad Events Today</small><strong id="todayTotal">—</strong></div>
+    <div class="metric"><small>Verified / Valued</small><strong class="green" id="todayVerified">—</strong></div>
+    <div class="metric"><small>Pending</small><strong class="amber" id="todayPending">—</strong></div>
+    <div class="metric"><small>Rejected</small><strong class="red" id="todayRejected">—</strong></div>
    </div>
-   <div id="broadcastStatus" role="status" style="display:none;margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px"></div>
+   <p style="font-size:10px;color:#718096;margin:10px 2px">Verified का मतलब provider का valued-impression postback मिला है; यह पूरे ad को देखने का प्रमाण नहीं है।</p>
   </section>
-  <div class="sectionhead"><h2>All Users</h2><span class="count" id="memberCount">0 MEMBERS</span></div>
-  <div class="tablebox">
-   <div class="tabletop"><strong>User Details</strong><span>Tap a user to view details</span></div>
-   <div id="users" class="userlist"></div>
-   <div class="empty" id="empty" hidden>No member records found.</div>
-  </div>
-  </div>
-  <section id="profileView" class="profilepanel" hidden><h2 style="font-size:16px;margin:0">👤 User Profile Search</h2><p style="font-size:11px;color:var(--muted)">Telegram User ID डालकर पूरी रिपोर्ट देखें।</p><form class="profileform" onsubmit="searchAdminUser(event)"><input id="profileUserId" inputmode="numeric" placeholder="जैसे 9298217535"><button class="refresh" id="profileSearchButton">Search</button></form><div id="profileStatus" style="font-size:12px;margin-top:10px;color:var(--muted)"></div><div id="profileResult" hidden></div></section>
+  <section id="usersView" class="view">
+   <div class="sectionhead"><h2>Users</h2><span class="count" id="memberCount">0 MEMBERS</span></div>
+   <input id="userSearch" class="searchbox" placeholder="Search name or Telegram ID…" oninput="filterUsers()">
+   <div class="tablebox" style="margin-top:10px"><div class="tabletop"><strong>User Details</strong><span>Tap to expand profile</span></div><div id="users"></div><div class="empty" id="empty" hidden>No member records found.</div></div>
+   <section class="profilepanel" style="margin-top:12px"><h2 style="font-size:15px;margin:0">Find by Telegram ID</h2><form class="profileform" onsubmit="searchAdminUser(event)"><input id="profileUserId" inputmode="numeric" placeholder="Telegram User ID"><button class="refresh" id="profileSearchButton">Search</button></form><div id="profileStatus" style="font-size:12px;margin-top:10px;color:var(--muted)"></div><div id="profileResult" hidden></div></section>
+  </section>
+  <section id="adsView" class="view">
+   <div class="sectionhead"><h2>Ads Report</h2><span class="count">TODAY</span></div>
+   <div class="cards">
+    <div class="metric"><small>Total Ad Events</small><strong id="reportTotal">—</strong></div>
+    <div class="metric"><small>Verified / Valued</small><strong class="green" id="reportVerified">—</strong></div>
+    <div class="metric"><small>Pending</small><strong class="amber" id="reportPending">—</strong></div>
+    <div class="metric"><small>Rejected</small><strong class="red" id="reportRejected">—</strong></div>
+   </div>
+   <p style="font-size:11px;color:#718096">यह रिपोर्ट आज के ad_events पर आधारित है। Total events unique users या पूरे ad को देखने की संख्या नहीं है।</p>
+  </section>
+  <section id="settingsView" class="view">
+   <div class="sectionhead"><h2>Send Message</h2><span class="count">SELECT USERS</span></div>
+   <div class="compose">
+    <div style="font-size:12px;font-weight:850">Choose recipients</div>
+    <div class="rec-actions"><button type="button" onclick="selectRecipients(true)">Select All</button><button type="button" onclick="selectRecipients(false)">Deselect All</button><strong id="selectedCount" style="font-size:11px;color:#1747b8">0 selected</strong></div>
+    <div id="recipientList"><div class="empty">Loading users…</div></div>
+   </div>
+   <div class="compose" style="margin-top:12px">
+    <label for="broadcastMessage" style="display:block;font-size:12px;font-weight:850;margin-bottom:8px">Your Message</label>
+    <textarea id="broadcastMessage" maxlength="4000" rows="5" placeholder="अपना मैसेज यहां लिखें…"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap"><small style="color:#718096">मैसेज सिर्फ चुने हुए यूजर्स को जाएगा।</small><button id="broadcastButton" class="refresh" onclick="sendBroadcast()">Send Message</button></div>
+    <div id="broadcastStatus" role="status"></div>
+   </div>
+  </section>
  </section>
+ <nav class="adminnav" id="adminNav" hidden>
+  <button id="dashboardTab" class="active" onclick="switchAdminView('dashboard')"><span class="ico">⌂</span>Home</button>
+  <button id="usersTab" onclick="switchAdminView('users')"><span class="ico">♙</span>Users</button>
+  <button id="adsTab" onclick="switchAdminView('ads')"><span class="ico">▥</span>Ads</button>
+  <button id="settingsTab" onclick="switchAdminView('settings')"><span class="ico">⚙</span>Settings</button>
+ </nav>
 </main>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();}
-
+let adminUsers=[];
+let selectedRecipients=new Set();
+let currentAdStats={total:0,verified:0,pending:0,rejected:0};
 function switchAdminView(view){
- const dash=view==="dashboard";
- document.getElementById("dashboardView").hidden=!dash;
- document.getElementById("profileView").hidden=dash;
- document.getElementById("dashboardTab").classList.toggle("active",dash);
- document.getElementById("profileTab").classList.toggle("active",!dash);
+ document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+ const target=document.getElementById(view+'View');if(target)target.classList.add('active');
+ ['dashboard','users','ads','settings'].forEach(name=>document.getElementById(name+'Tab').classList.toggle('active',name===view));
 }
+function filterUsers(){
+ const q=(document.getElementById('userSearch')?.value||'').trim().toLowerCase();
+ document.querySelectorAll('#users .useritem').forEach(item=>{item.hidden=!(item.dataset.search||'').includes(q);});
+}
+function selectRecipients(all){
+ selectedRecipients=all?new Set(adminUsers.map(u=>String(u.id))):new Set();
+ renderRecipients();
+}
+function renderRecipients(){
+ const root=document.getElementById('recipientList');root.replaceChildren();
+ adminUsers.forEach(user=>{
+  const row=document.createElement('label');row.className='recipient';
+  const check=document.createElement('input');check.type='checkbox';check.checked=selectedRecipients.has(String(user.id));
+  check.addEventListener('change',()=>{if(check.checked)selectedRecipients.add(String(user.id));else selectedRecipients.delete(String(user.id));updateSelectedCount();});
+  const info=document.createElement('span');info.style.flex='1';
+  const name=document.createElement('span');name.className='rname';name.textContent=user.name||'Telegram user';
+  const id=document.createElement('span');id.className='rid';id.textContent='Telegram ID: '+user.id;
+  info.append(name,document.createElement('br'),id);row.append(check,info);root.append(row);
+ });
+ updateSelectedCount();
+}
+function updateSelectedCount(){document.getElementById('selectedCount').textContent=selectedRecipients.size+' selected';}
 async function searchAdminUser(event){
  event.preventDefault();
- const id=document.getElementById("profileUserId").value.trim();
- const status=document.getElementById("profileStatus");
- const result=document.getElementById("profileResult");
- const button=document.getElementById("profileSearchButton");
- if(!/^\\d{5,20}$/.test(id)){status.textContent="Valid Telegram User ID डालें।";result.hidden=true;return;}
- button.disabled=true;status.textContent="User report load हो रही है…";result.hidden=true;
+ const id=document.getElementById('profileUserId').value.trim(),status=document.getElementById('profileStatus'),result=document.getElementById('profileResult'),button=document.getElementById('profileSearchButton');
+ if(!/^\\d{5,20}$/.test(id)){status.textContent='Valid Telegram User ID डालें।';result.hidden=true;return;}
+ button.disabled=true;status.textContent='User report load हो रही है…';result.hidden=true;
  try{
-  const initData=window.Telegram?.WebApp?.initData||"";
-  const response=await fetch("/api/admin/user/"+encodeURIComponent(id),{method:"POST",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:"{}"});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||"User report नहीं मिली।");
+  const initData=tg?.initData||'';
+  const response=await fetch('/api/admin/user/'+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:'{}'});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'User report नहीं मिली।');
   const u=data.user;result.replaceChildren();
-  const title=document.createElement("div");title.style.cssText="font-weight:900;font-size:15px;margin-top:14px";title.textContent=(u.name||"Telegram User")+(u.username?" · @"+u.username:"");result.append(title);
-  const sub=document.createElement("div");sub.style.cssText="font-size:11px;color:var(--muted);margin-top:4px";sub.textContent="ID: "+u.id+" · Joined: "+(u.joined_at||"—");result.append(sub);
-  const grid=document.createElement("div");grid.className="profilegrid";
-  [["Today verified ads",u.verified_today],["Today pending",u.pending_today],["Today rejected",u.rejected_today],["All verified ads",u.verified_ads],["All pending",u.pending_total],["All rejected",u.rejected_total],["Wallet balance",Number(u.wallet_balance||0).toLocaleString("en-IN")+" coins"],["Verified referrals",u.verified_referrals]].forEach(([label,value])=>{const card=document.createElement("div");card.className="profilemetric";const small=document.createElement("small");small.textContent=label;const strong=document.createElement("strong");strong.textContent=String(value??0);card.append(small,strong);grid.append(card);});
-  result.append(grid);
-  const lists=document.createElement("div");lists.className="profilelist";
-  const section=(heading,rows,format,empty)=>{const h=document.createElement("h3");h.textContent=heading;lists.append(h);if(rows?.length){rows.forEach(row=>{const line=document.createElement("div");line.className="profileline";line.textContent=format(row);lists.append(line);});}else{const line=document.createElement("div");line.className="profileline";line.textContent=empty;lists.append(line);}};
-  section("📺 Ad History · latest 50",data.ads,x=>"#"+x.id+" · "+x.status.toUpperCase()+" · "+x.provider+" · "+x.event_type+" · "+x.received_at+(x.verified_at?" · Verified: "+x.verified_at:""),"No ad events found.");
-  section("👥 Referral History · latest 100",data.referrals,x=>x.name+" · ID "+x.id+" · "+x.status.toUpperCase()+" · "+x.verified_ads+"/1 verified ads · "+x.joined_at,"No referrals found.");
-  section("💰 Wallet Transaction History · latest 100",data.transactions,x=>(Number(x.amount)>=0?"+":"")+Number(x.amount).toLocaleString("en-IN")+" coins · "+x.type+" · "+x.note+" · "+x.created_at,"No wallet transactions.");
-  const note=document.createElement("p");note.style.cssText="font-size:10px;color:var(--muted);margin-top:12px";note.textContent="Verified का मतलब Monetag valued impression postback मिला। यह पूरे ad को देखने का प्रमाण नहीं है।";lists.append(note);
-  result.append(lists);result.hidden=false;status.textContent="✓ User report loaded.";
- }catch(error){status.textContent=error.message||"Could not load user report.";}
- finally{button.disabled=false;}
+  const title=document.createElement('div');title.style.cssText='font-weight:900;font-size:15px;margin-top:14px';title.textContent=(u.name||'Telegram User')+(u.username?' · @'+u.username:'');result.append(title);
+  const sub=document.createElement('div');sub.style.cssText='font-size:11px;color:var(--muted);margin-top:4px';sub.textContent='ID: '+u.id+' · Joined: '+(u.joined_at||'—');result.append(sub);
+  const grid=document.createElement('div');grid.className='profilegrid';
+  [['Today verified ads',u.verified_today],['Today pending',u.pending_today],['Today rejected',u.rejected_today],['All verified ads',u.verified_ads],['All pending',u.pending_total],['All rejected',u.rejected_total],['Wallet balance',Number(u.wallet_balance||0).toLocaleString('en-IN')+' coins'],['Verified referrals',u.verified_referrals]].forEach(([label,value])=>{const card=document.createElement('div');card.className='profilemetric';const small=document.createElement('small');small.textContent=label;const strong=document.createElement('strong');strong.textContent=String(value??0);card.append(small,strong);grid.append(card);});
+  result.append(grid);const lists=document.createElement('div');lists.className='profilelist';
+  const section=(heading,rows,format,empty)=>{const h=document.createElement('h3');h.textContent=heading;lists.append(h);if(rows?.length)rows.forEach(row=>{const line=document.createElement('div');line.className='profileline';line.textContent=format(row);lists.append(line);});else{const line=document.createElement('div');line.className='profileline';line.textContent=empty;lists.append(line);}};
+  section('📺 Ad History · latest 50',data.ads,x=>'#'+x.id+' · '+x.status.toUpperCase()+' · '+x.provider+' · '+x.event_type+' · '+x.received_at+(x.verified_at?' · Verified: '+x.verified_at:''),'No ad events found.');
+  section('👥 Referral History · latest 100',data.referrals,x=>x.name+' · ID '+x.id+' · '+x.status.toUpperCase()+' · '+x.verified_ads+'/1 verified ads · '+x.joined_at,'No referrals found.');
+  section('💰 Wallet Transaction History · latest 100',data.transactions,x=>(Number(x.amount)>=0?'+':'')+Number(x.amount).toLocaleString('en-IN')+' coins · '+x.type+' · '+x.note+' · '+x.created_at,'No wallet transactions.');
+  const note=document.createElement('p');note.style.cssText='font-size:10px;color:var(--muted);margin-top:12px';note.textContent='Verified का मतलब Monetag valued impression postback मिला। यह पूरे ad को देखने का प्रमाण नहीं है।';lists.append(note);result.append(lists);result.hidden=false;status.textContent='✓ User report loaded.';
+ }catch(error){status.textContent=error.message||'Could not load user report.';}finally{button.disabled=false;}
 }
 async function loadAdmin(){
- const status=document.getElementById('status'),content=document.getElementById('content');
- status.textContent='Connecting securely to EARNOVA…';content.hidden=true;
- const initData=window.Telegram?.WebApp?.initData||'';
- if(!initData){status.textContent='Open this page from the Telegram Mini App to verify owner access.';return;}
+ const status=document.getElementById('status'),content=document.getElementById('content');status.textContent='Connecting securely to EARNOVA…';content.hidden=true;
+ const initData=tg?.initData||'';if(!initData){status.textContent='Open this page from the Telegram Mini App to verify owner access.';return;}
  try{
   const response=await fetch('/api/admin/summary',{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:'{}'});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'Admin access could not be verified.');
-  const users=Array.isArray(data.users)?data.users:[];
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Admin access could not be verified.');
+  adminUsers=Array.isArray(data.users)?data.users:[];currentAdStats=data.ad_stats||currentAdStats;
   document.getElementById('totalUsers').textContent=Number(data.total_users||0).toLocaleString('en-IN');
-  document.getElementById('memberCount').textContent=users.length.toLocaleString('en-IN')+' MEMBERS';
+  document.getElementById('memberCount').textContent=adminUsers.length.toLocaleString('en-IN')+' MEMBERS';
+  const stats=currentAdStats;
+  [['todayTotal',stats.total],['todayVerified',stats.verified],['todayPending',stats.pending],['todayRejected',stats.rejected],['reportTotal',stats.total],['reportVerified',stats.verified],['reportPending',stats.pending],['reportRejected',stats.rejected]].forEach(([id,value])=>document.getElementById(id).textContent=Number(value||0).toLocaleString('en-IN'));
   const list=document.getElementById('users');list.replaceChildren();
-  users.forEach(user=>{
-   const item=document.createElement('div');item.className='useritem';
+  adminUsers.forEach(user=>{
+   const item=document.createElement('div');item.className='useritem';item.dataset.search=(String(user.name||'')+' '+String(user.id)).toLowerCase();
    const head=document.createElement('div');head.className='userhead';
    const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=(String(user.name||'U').trim()[0]||'U').toUpperCase();
    const identity=document.createElement('div');identity.className='useridentity';
    const name=document.createElement('div');name.className='username';name.textContent=String(user.name||'Telegram user');
-   const id=document.createElement('div');id.className='userid';id.textContent='ID: '+String(user.id);
-   identity.append(name,id);
+   const id=document.createElement('div');id.className='userid';id.textContent='ID: '+String(user.id);identity.append(name,id);
    const stats=document.createElement('div');stats.className='userstats';
    const earning=document.createElement('span');earning.className='coins';earning.textContent=Number(user.wallet_balance||0).toLocaleString('en-IN')+' coins';
-   const refs=document.createElement('span');refs.className='refpill';refs.textContent=Number(user.referrals||0).toLocaleString('en-IN')+' Ref';
-   stats.append(earning,refs);head.append(avatar,identity,stats);
+   const refs=document.createElement('span');refs.className='refpill';refs.textContent=Number(user.referrals||0)+' Ref';stats.append(earning,refs);head.append(avatar,identity,stats);
    const detail=document.createElement('div');detail.className='userdetail';
    const addDetail=(label,value)=>{const row=document.createElement('div');row.className='detailrow';const l=document.createElement('span');l.textContent=label;const v=document.createElement('strong');v.textContent=value;row.append(l,v);detail.append(row);};
-   addDetail('Telegram ID',String(user.id));
-   addDetail('Current Wallet Balance',Number(user.wallet_balance||0).toLocaleString('en-IN')+' coins');
-   addDetail('Verified Ads',String(user.verified_ads||0));
-   addDetail('Verified Referrals',String(user.referrals||0));
-   addDetail('Pending Referrals',String(user.pending_referrals||0));
-   const joined=new Date(user.joined_at);
-   const joinedText=user.joined_at&&!Number.isNaN(joined.getTime())?new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).format(joined):'Not available';
+   addDetail('Telegram ID',String(user.id));addDetail('Current Wallet Balance',Number(user.wallet_balance||0).toLocaleString('en-IN')+' coins');addDetail('Verified Ads',String(user.verified_ads||0));addDetail('Verified Referrals',String(user.referrals||0));addDetail('Pending Referrals',String(user.pending_referrals||0));
+   const joined=new Date(user.joined_at);const joinedText=user.joined_at&&!Number.isNaN(joined.getTime())?new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).format(joined):'Not available';
    const join=document.createElement('div');join.className='joined';join.textContent='Joined: '+joinedText+' (IST)';detail.append(join);
-   const history=document.createElement('div');history.className='historyblock';history.textContent='Loading full user history…';detail.append(history);
-   item.append(head,detail);
+   const history=document.createElement('div');history.className='historyblock';history.textContent='Loading full user history…';detail.append(history);item.append(head,detail);
    let detailLoaded=false,detailLoading=false;
-   item.addEventListener('click',async()=>{
-    const willOpen=!item.classList.contains('open');
-    item.classList.toggle('open');
-    if(!willOpen||detailLoaded||detailLoading)return;
-    detailLoading=true;
-    try{
-     const response=await fetch('/api/admin/user/'+encodeURIComponent(user.id),{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:'{}'});
-     const full=await response.json().catch(()=>({}));
-     if(!response.ok)throw new Error(full.error||'Could not load user history');
-     history.replaceChildren();
-     const addTitle=t=>{const n=document.createElement('div');n.className='historytitle';n.textContent=t;history.append(n);};
-     const addLine=t=>{const n=document.createElement('div');n.className='historyrow';n.textContent=t;history.append(n);};
-     addTitle('📺 Ad History · '+full.user.verified_ads+' verified');
-     if(full.ads.length){full.ads.forEach(ad=>addLine('#'+ad.id+' · '+ad.status.toUpperCase()+' · '+ad.provider+' · '+ad.event_type+' · '+ad.received_at+(ad.verified_at?' · Verified: '+ad.verified_at:'')));}
-     else addLine('No ad events recorded.');
-     addTitle('👥 Referral History · '+full.user.total_referrals+' total');
-     if(full.referrals.length){full.referrals.forEach(ref=>addLine(ref.name+' · ID '+ref.id+' · '+ref.status.toUpperCase()+' · '+ref.verified_ads+'/1 verified ads · '+ref.joined_at));}
-     else addLine('No referrals made by this user.');
-     addTitle('🪙 Wallet Transaction History · latest 100');
-     if(full.transactions.length){full.transactions.forEach(tx=>addLine((Number(tx.amount)>=0?'+':'')+Number(tx.amount).toLocaleString('en-IN')+' coins · '+tx.type+' · '+tx.note+' · '+tx.created_at));}
-     else addLine('No wallet transactions.');
-     detailLoaded=true;
-    }catch(error){history.textContent=error.message||'Could not load user history.';}
-    finally{detailLoading=false;}
+   item.addEventListener('click',async()=>{const willOpen=!item.classList.contains('open');item.classList.toggle('open');if(!willOpen||detailLoaded||detailLoading)return;detailLoading=true;
+    try{const r=await fetch('/api/admin/user/'+encodeURIComponent(user.id),{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:'{}'});const full=await r.json().catch(()=>({}));if(!r.ok)throw new Error(full.error||'Could not load user history');history.replaceChildren();
+     const addTitle=t=>{const n=document.createElement('div');n.className='historytitle';n.textContent=t;history.append(n);};const addLine=t=>{const n=document.createElement('div');n.className='historyrow';n.textContent=t;history.append(n);};
+     addTitle('📺 Ad History · '+full.user.verified_ads+' verified');if(full.ads.length)full.ads.forEach(ad=>addLine('#'+ad.id+' · '+ad.status.toUpperCase()+' · '+ad.provider+' · '+ad.event_type+' · '+ad.received_at+(ad.verified_at?' · Verified: '+ad.verified_at:'')));else addLine('No ad events recorded.');
+     addTitle('👥 Referral History · '+full.user.total_referrals+' total');if(full.referrals.length)full.referrals.forEach(ref=>addLine(ref.name+' · ID '+ref.id+' · '+ref.status.toUpperCase()+' · '+ref.verified_ads+'/1 verified ads · '+ref.joined_at));else addLine('No referrals made by this user.');
+     addTitle('🪙 Wallet Transaction History · latest 100');if(full.transactions.length)full.transactions.forEach(tx=>addLine((Number(tx.amount)>=0?'+':'')+Number(tx.amount).toLocaleString('en-IN')+' coins · '+tx.type+' · '+tx.note+' · '+tx.created_at));else addLine('No wallet transactions.');detailLoaded=true;
+    }catch(error){history.textContent=error.message||'Could not load user history.';}finally{detailLoading=false;}
    });
    list.append(item);
   });
-  document.getElementById('empty').hidden=users.length!==0;
-  status.textContent='✓ Owner access verified · Data loaded successfully.';
-  content.hidden=false;document.getElementById('adminNav').hidden=false;switchAdminView('dashboard');
+  document.getElementById('empty').hidden=adminUsers.length!==0;renderRecipients();
+  status.textContent='✓ Owner access verified · Data loaded successfully.';content.hidden=false;document.getElementById('adminNav').hidden=false;switchAdminView('dashboard');
  }catch(error){status.textContent=error.message||'Could not load admin data.';}
 }
 async function sendBroadcast(){
- const box=document.getElementById('broadcastMessage');
- const button=document.getElementById('broadcastButton');
- const status=document.getElementById('broadcastStatus');
- const message=box.value.trim();
- if(!message){alert('पहले मैसेज लिखें।');return;}
- if(!confirm('यह मैसेज सभी registered Mini App users को Telegram पर भेजा जाएगा। क्या भेजना है?'))return;
- const initData=window.Telegram?.WebApp?.initData||'';
- if(!initData){alert('Admin Panel को Telegram Mini App से खोलें।');return;}
- button.disabled=true;status.style.display='block';status.textContent='Broadcast शुरू हो रहा है…';
+ const message=document.getElementById('broadcastMessage').value.trim(),button=document.getElementById('broadcastButton'),status=document.getElementById('broadcastStatus');
+ const recipientIds=Array.from(selectedRecipients).map(Number);
+ if(!message){alert('पहले मैसेज लिखें।');return;}if(!recipientIds.length){alert('कम से कम एक यूजर चुनें।');return;}
+ if(!confirm('यह मैसेज सिर्फ '+recipientIds.length+' चुने हुए यूजर्स को Telegram पर भेजा जाएगा। क्या भेजना है?'))return;
+ const initData=tg?.initData||'';if(!initData){alert('Admin Panel को Telegram Mini App से खोलें।');return;}
+ button.disabled=true;status.style.display='block';status.textContent='Selected users को मैसेज भेजना शुरू हो रहा है…';
  try{
-  const response=await fetch('/api/admin/broadcast',{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:JSON.stringify({message})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'Broadcast शुरू नहीं हुआ।');
-  status.textContent='Broadcast शुरू हो गया है…';
+  const response=await fetch('/api/admin/broadcast',{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:JSON.stringify({message,recipient_ids:recipientIds})});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Message campaign शुरू नहीं हुआ।');
   const campaignId=data.campaign_id;
-  const poll=async()=>{
-   const r=await fetch('/api/admin/broadcast/'+campaignId,{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:'{}'});
-   const d=await r.json().catch(()=>({}));
-   if(!r.ok)throw new Error(d.error||'Status नहीं मिल पाया।');
-   const c=d.campaign;
-   status.textContent='Status: '+(c.status==='completed'?'Completed':c.status)+' · Total: '+c.total+' · Sent: '+c.sent+' · Failed: '+c.failed;
-   if(c.status==='sending')setTimeout(()=>poll().catch(e=>status.textContent=e.message),2000);
-   else button.disabled=false;
-  };
+  const poll=async()=>{const r=await fetch('/api/admin/broadcast/'+campaignId,{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:'{}'});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Status नहीं मिल पाया।');const c=d.campaign;status.textContent='Status: '+(c.status==='completed'?'Completed':c.status)+' · Selected: '+c.total+' · Sent: '+c.sent+' · Failed: '+c.failed;if(c.status==='sending')setTimeout(()=>poll().catch(e=>{status.textContent=e.message;button.disabled=false;}),2000);else button.disabled=false;};
   await poll();
- }catch(error){status.textContent=error.message||'Broadcast में समस्या आई।';button.disabled=false;}
+ }catch(error){status.textContent=error.message||'Message भेजने में समस्या आई।';button.disabled=false;}
 }
 loadAdmin();
-</script>
-</body>
-</html>
+</script></body></html>
